@@ -154,7 +154,7 @@ async def upload_drawing(
 
     if file_ext == ".pdf":
         try:
-            engine = PdfIngestionEngine(render_dpi=150)
+            engine = PdfIngestionEngine(render_dpi=250)
             result = engine.ingest_page(dest_file, page_index=0)
             paper_size = result.sheet.paper_size
             width_pt = result.sheet.width_pt

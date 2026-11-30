@@ -7,7 +7,7 @@
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     body { background-color: #0b0f19; color: #f8fafc; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    .cad-canvas { background: radial-gradient(circle, #131b2e 10%, #080c14 90%); cursor: crosshair; }
+    .cad-canvas { background: radial-gradient(circle, #131b2e 10%, #080c14 90%); cursor: crosshair; image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges; }
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
@@ -200,13 +200,20 @@
       <div class="space-y-2 pt-2.5 border-t border-slate-800">
         <div class="flex justify-between items-center text-xs">
           <label class="font-semibold text-slate-300 uppercase tracking-wider">Source PDF Overlay</label>
-          <span id="opacityVal" class="text-cyan-400 font-mono font-bold">50%</span>
+          <span id="opacityVal" class="text-cyan-400 font-mono font-bold">100%</span>
         </div>
-        <input type="range" id="opacitySlider" min="0" max="100" value="50" class="w-full accent-cyan-500 bg-slate-700 h-1.5 rounded cursor-pointer">
+        <input type="range" id="opacitySlider" min="0" max="100" value="100" class="w-full accent-cyan-500 bg-slate-700 h-1.5 rounded cursor-pointer">
         <div class="flex justify-between text-[10px] text-slate-400">
           <button type="button" onclick="setOpacity(0)" class="hover:text-white px-1">0% (Vectors)</button>
           <button type="button" onclick="setOpacity(50)" class="hover:text-white px-1">50% Blend</button>
-          <button type="button" onclick="setOpacity(100)" class="hover:text-white px-1">100% Source</button>
+          <button type="button" onclick="setOpacity(100)" class="hover:text-white px-1 font-bold text-cyan-400">100% Crisp</button>
+        </div>
+        <div class="flex items-center justify-between text-[11px] pt-1">
+          <span class="text-slate-400">Sheet Style</span>
+          <div class="flex items-center space-x-1 bg-slate-800 p-0.5 rounded-lg border border-slate-700">
+            <button type="button" id="btnStyleWhite" onclick="setPaperStyle('white')" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-cyan-600 text-white shadow transition cursor-pointer">📄 Crisp White</button>
+            <button type="button" id="btnStyleDark" onclick="setPaperStyle('dark')" class="px-2 py-0.5 rounded text-[10px] font-medium text-slate-300 hover:text-white transition cursor-pointer">🌑 Dark Blueprint</button>
+          </div>
         </div>
       </div>
 
@@ -283,6 +290,9 @@
         </button>
         <button id="btnToggleGrid" onclick="toggleCadGrid()" class="px-2 py-1 rounded text-slate-300 hover:text-white hover:bg-slate-800 flex items-center space-x-1 transition cursor-pointer">
           <span>🧭</span><span>Grid</span>
+        </button>
+        <button id="btnPaperMode" onclick="togglePaperMode()" title="Toggle Paper Appearance: Crisp White vs Dark Blueprint" class="px-2 py-1 rounded text-cyan-300 hover:text-white hover:bg-slate-800 flex items-center space-x-1 transition cursor-pointer">
+          <span id="paperModeIcon">📄</span><span id="paperModeText">Crisp White</span>
         </button>
         <span class="text-slate-700">|</span>
         <span id="zoomLevel" class="text-cyan-400 font-mono px-1 font-semibold">100%</span>
@@ -818,6 +828,40 @@
     let measurePoints = [];
     let showCadGrid = true;
     let highlightedFocusPoint = null;
+    let paperStyle = 'white'; // 'white' (Crisp High-Contrast Paper) or 'dark' (Blueprint Model Space)
+
+    function setPaperStyle(style) {
+      paperStyle = style;
+      const btnWhite = document.getElementById('btnStyleWhite');
+      const btnDark = document.getElementById('btnStyleDark');
+      const barIcon = document.getElementById('paperModeIcon');
+      const barText = document.getElementById('paperModeText');
+
+      if (style === 'white') {
+        if (btnWhite) {
+          btnWhite.className = "px-2 py-0.5 rounded text-[10px] font-semibold bg-cyan-600 text-white shadow transition cursor-pointer";
+        }
+        if (btnDark) {
+          btnDark.className = "px-2 py-0.5 rounded text-[10px] font-medium text-slate-300 hover:text-white transition cursor-pointer";
+        }
+        if (barIcon) barIcon.innerText = "📄";
+        if (barText) barText.innerText = "Crisp White";
+      } else {
+        if (btnWhite) {
+          btnWhite.className = "px-2 py-0.5 rounded text-[10px] font-medium text-slate-300 hover:text-white transition cursor-pointer";
+        }
+        if (btnDark) {
+          btnDark.className = "px-2 py-0.5 rounded text-[10px] font-semibold bg-cyan-600 text-white shadow transition cursor-pointer";
+        }
+        if (barIcon) barIcon.innerText = "🌑";
+        if (barText) barText.innerText = "Dark Blueprint";
+      }
+      draw();
+    }
+
+    function togglePaperMode() {
+      setPaperStyle(paperStyle === 'white' ? 'dark' : 'white');
+    }
 
     // Global Collections
     let allExtractedAnnotations = [];
@@ -825,6 +869,7 @@
 
     // Active Drawing State
     const drawingData = {
+      sheet: { minX: -1200, minY: -1400, maxX: 13500, maxY: 9500 },
       gridsX: [0, 4000, 8000, 11950],
       gridsY: [0, 4000, 8000],
       columns: [],
@@ -839,6 +884,7 @@
     };
 
     function initSyntheticGeometry() {
+      drawingData.sheet = { minX: -1200, minY: -1400, maxX: 13500, maxY: 9500 };
       drawingData.footings = [];
       drawingData.columns = [];
       drawingData.gridsX.forEach((gx, ix) => {
@@ -1020,21 +1066,57 @@
         ctx.stroke();
       }
 
-      // Paper Sheet Boundary (ISO A1)
-      const p1 = worldToScreen(-1200, -1400);
-      const p2 = worldToScreen(13500, 9500);
-      ctx.fillStyle = "#0e1526";
-      ctx.fillRect(p1.sx, p2.sy, p2.sx - p1.sx, p1.sy - p2.sy);
-      ctx.strokeStyle = "#334155";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(p1.sx, p2.sy, p2.sx - p1.sx, p1.sy - p2.sy);
+      // Dynamic Paper Sheet Boundary
+      const sheet = drawingData.sheet || { minX: -1200, minY: -1400, maxX: 13500, maxY: 9500 };
+      const sMin = worldToScreen(sheet.minX, sheet.minY);
+      const sMax = worldToScreen(sheet.maxX, sheet.maxY);
+      const sheetLeft = Math.min(sMin.sx, sMax.sx);
+      const sheetRight = Math.max(sMin.sx, sMax.sx);
+      const sheetTop = Math.min(sMin.sy, sMax.sy);
+      const sheetBottom = Math.max(sMin.sy, sMax.sy);
+      const sheetW = sheetRight - sheetLeft;
+      const sheetH = sheetBottom - sheetTop;
 
-      // Source Raster Underlay
-      const opacity = parseFloat(document.getElementById('opacitySlider')?.value || 50) / 100.0;
+      // 1. Crisp Architectural Paper Sheet (Clean, Sharp, High Contrast)
+      ctx.save();
+      if (paperStyle === 'white') {
+        ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetX = 4;
+        ctx.shadowOffsetY = 8;
+        ctx.fillStyle = "#ffffff"; // Clean crisp white engineering paper
+        ctx.fillRect(sheetLeft, sheetTop, sheetW, sheetH);
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(sheetLeft, sheetTop, sheetW, sheetH);
+      } else {
+        ctx.shadowColor = "rgba(0, 0, 0, 0.7)";
+        ctx.shadowBlur = 20;
+        ctx.shadowOffsetX = 3;
+        ctx.shadowOffsetY = 6;
+        ctx.fillStyle = "#0a1128"; // Dark blueprint sheet
+        ctx.fillRect(sheetLeft, sheetTop, sheetW, sheetH);
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(sheetLeft, sheetTop, sheetW, sheetH);
+      }
+      ctx.restore();
+
+      // 2. High-Definition Source Raster Overlay (Crisp, High-Contrast, Zero Murkiness)
+      const opacity = parseFloat(document.getElementById('opacitySlider')?.value || 100) / 100.0;
       if (sourceImage && opacity > 0) {
         ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
         ctx.globalAlpha = opacity;
-        ctx.drawImage(sourceImage, p1.sx, p2.sy, p2.sx - p1.sx, p1.sy - p2.sy);
+        if (paperStyle === 'white') {
+          // Subtle contrast enhancement to ensure technical ink strokes and text are needle-sharp
+          ctx.filter = "contrast(1.15) brightness(1.01)";
+        } else {
+          // Invert for dark blueprint mode
+          ctx.filter = "invert(1) hue-rotate(180deg) contrast(1.2)";
+        }
+        ctx.drawImage(sourceImage, sheetLeft, sheetTop, sheetW, sheetH);
         ctx.restore();
       }
 
@@ -1225,6 +1307,12 @@
 
     function fitExtents() {
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      if (drawingData.sheet) {
+        minX = Math.min(minX, drawingData.sheet.minX);
+        minY = Math.min(minY, drawingData.sheet.minY);
+        maxX = Math.max(maxX, drawingData.sheet.maxX);
+        maxY = Math.max(maxY, drawingData.sheet.maxY);
+      }
       if (drawingData.customLines && drawingData.customLines.length > 0) {
         drawingData.customLines.forEach(l => {
           minX = Math.min(minX, l.p1.x, l.p2.x);
@@ -1512,6 +1600,26 @@
       currentDxfUrl = data.dxf_download_url;
       activeSheetId = data.sheet_id;
 
+      // When an uploaded document is loaded, clear sample foundation columns/grids so they don't pollute the user's drawing
+      const isSample = (data.filename && data.filename.includes("RC_Foundation"));
+      if (!isSample) {
+        drawingData.footings = [];
+        drawingData.columns = [];
+        drawingData.gridsX = [];
+        drawingData.gridsY = [];
+
+        const sx = parseFloat(document.getElementById('scaleX')?.value || data.scale_x) || 100;
+        const sy = parseFloat(document.getElementById('scaleY')?.value || data.scale_y || sx) || sx;
+        const sheetWidthMm = (data.width_pt ? data.width_pt * 25.4 / 72.0 : 841.0) * sx;
+        const sheetHeightMm = (data.height_pt ? data.height_pt * 25.4 / 72.0 : 594.0) * sy;
+        drawingData.sheet = { minX: 0, minY: 0, maxX: sheetWidthMm, maxY: sheetHeightMm };
+
+        // Default opacity to 100% so uploaded drawings are immediately clean, crisp, and vivid
+        setOpacity(100);
+      } else {
+        drawingData.sheet = { minX: -1200, minY: -1400, maxX: 13500, maxY: 9500 };
+      }
+
       // Update counters in both sidebars and dashboards
       const entityCount = data.counts?.entities || 12;
       const dimCount = data.counts?.annotations || (data.annotations ? data.annotations.length : 4);
@@ -1627,7 +1735,11 @@
       // Load raster overlay preview
       if (data.preview_url) {
         const img = new Image();
-        img.onload = () => { sourceImage = img; draw(); };
+        img.onload = () => { 
+          sourceImage = img; 
+          fitExtents();
+          draw(); 
+        };
         img.src = data.preview_url;
       }
 
@@ -1657,6 +1769,7 @@
         });
       }
 
+      fitExtents();
       draw();
     }
 
