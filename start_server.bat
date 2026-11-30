@@ -1,4 +1,4 @@
 @echo off
-echo Starting Civil Drawing 2D Platform Review Server...
-python -m uvicorn civil_cad.api.app:app --host 0.0.0.0 --port 8000 --reload
+echo Starting Civil Drawing 2D Platform Review Server (Dual-Stack IPv4 + IPv6)...
+python -m civil_cad.server 8000
 pause

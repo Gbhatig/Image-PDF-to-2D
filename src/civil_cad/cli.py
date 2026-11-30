@@ -118,21 +118,9 @@ def cmd_sample(args: argparse.Namespace) -> int:
 
 
 def cmd_serve(args: argparse.Namespace) -> int:
-    """Launches the review canvas server."""
-    try:
-        import uvicorn
-    except ImportError:
-        print("Error: uvicorn is not installed. Install with: pip install uvicorn", file=sys.stderr)
-        return 1
-
-    print("=" * 70)
-    print(" STARTING CIVIL DRAWING 2D PLATFORM REVIEW SERVER")
-    print("=" * 70)
-    print(f"  • URL       : http://{args.host}:{args.port}")
-    print("  • Main View : Fast 2D WebGL Review Canvas with Source Overlay")
-    print("  • API Spec  : http://{args.host}:{args.port}/docs")
-    print("=" * 70)
-    uvicorn.run("civil_cad.api.app:app", host=args.host, port=args.port, reload=args.reload)
+    """Launches the review canvas server with dual-stack localhost support."""
+    from civil_cad.server import run_server
+    run_server(host=args.host if args.host != "127.0.0.1" else "", port=args.port)
     return 0
 
 
