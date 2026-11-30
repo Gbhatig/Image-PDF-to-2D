@@ -65,11 +65,59 @@
         </div>
       </div>
 
-      <!-- View Calibration -->
-      <div class="space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between relative">
           <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Multi-Scale Calibration</label>
-          <span id="viewTypeTag" class="text-[11px] text-cyan-400 bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-800">Plan View</span>
+          <div class="relative">
+            <button id="viewTypeBtn" type="button" class="text-[11px] text-cyan-300 bg-cyan-950/80 hover:bg-cyan-900 px-2.5 py-1 rounded-lg border border-cyan-700/80 flex items-center space-x-1.5 shadow-sm transition cursor-pointer">
+              <span id="viewTypeIcon">📐</span>
+              <span id="viewTypeTag" class="font-medium">Plan View</span>
+              <svg class="w-3 h-3 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            
+            <!-- View Selector Dropdown -->
+            <div id="viewTypeDropdown" class="hidden absolute right-0 mt-1.5 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1.5 z-50 text-xs divide-y divide-slate-800">
+              <div class="px-3 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                Civil View Calibration Presets
+              </div>
+              <div class="py-1">
+                <button type="button" class="view-preset-btn w-full px-3 py-2 text-left hover:bg-slate-800 flex items-center space-x-2.5 text-slate-200 transition" data-view="plan" data-name="Plan View" data-icon="📐" data-scalex="100" data-scaley="100" data-units="mm" data-datum="+105.250 m">
+                  <span class="text-base">📐</span>
+                  <div>
+                    <div class="font-semibold text-white">Plan View (GA Layout)</div>
+                    <div class="text-[10px] text-slate-400">Scale 1:100 · Orthogonal Layout</div>
+                  </div>
+                </button>
+                <button type="button" class="view-preset-btn w-full px-3 py-2 text-left hover:bg-slate-800 flex items-center space-x-2.5 text-slate-200 transition" data-view="long_section" data-name="Long Section" data-icon="🛣️" data-scalex="500" data-scaley="50" data-units="m" data-datum="+100.000 m">
+                  <span class="text-base">🛣️</span>
+                  <div>
+                    <div class="font-semibold text-white">Long Section / Road Profile</div>
+                    <div class="text-[10px] text-amber-400 font-medium">H: 1:500 · V: 1:50 (10x Distortion)</div>
+                  </div>
+                </button>
+                <button type="button" class="view-preset-btn w-full px-3 py-2 text-left hover:bg-slate-800 flex items-center space-x-2.5 text-slate-200 transition" data-view="detail" data-name="Detail View" data-icon="🔍" data-scalex="10" data-scaley="10" data-units="mm" data-datum="+105.250 m">
+                  <span class="text-base">🔍</span>
+                  <div>
+                    <div class="font-semibold text-white">Reinforcement Detail</div>
+                    <div class="text-[10px] text-slate-400">Scale 1:10 · Rebar & Footing Callouts</div>
+                  </div>
+                </button>
+                <button type="button" class="view-preset-btn w-full px-3 py-2 text-left hover:bg-slate-800 flex items-center space-x-2.5 text-slate-200 transition" data-view="cross_section" data-name="Cross Section" data-icon="✂️" data-scalex="50" data-scaley="50" data-units="mm" data-datum="+102.500 m">
+                  <span class="text-base">✂️</span>
+                  <div>
+                    <div class="font-semibold text-white">Cross Section View</div>
+                    <div class="text-[10px] text-slate-400">Scale 1:50 · Culvert / Trench Section</div>
+                  </div>
+                </button>
+                <button type="button" class="view-preset-btn w-full px-3 py-2 text-left hover:bg-slate-800 flex items-center space-x-2.5 text-slate-200 transition" data-view="nts" data-name="Not To Scale" data-icon="🚫" data-scalex="100" data-scaley="100" data-units="mm" data-datum="N/A">
+                  <span class="text-base">🚫</span>
+                  <div>
+                    <div class="font-semibold text-white">Not To Scale (NTS)</div>
+                    <div class="text-[10px] text-rose-400 font-medium">Schematic Only · Dimension Traced</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-2 text-xs">
           <div>
@@ -282,9 +330,13 @@
     initSyntheticGeometry();
 
     function worldToScreen(x, y) {
+      const sx = Math.max(1, parseFloat(document.getElementById('scaleX').value) || 100);
+      const sy = Math.max(1, parseFloat(document.getElementById('scaleY').value) || 100);
+      const factorX = (zoom * 4.5) / sx;
+      const factorY = (zoom * 4.5) / sy;
       return {
-        sx: panX + x * (zoom * 0.045),
-        sy: height - (panY + y * (zoom * 0.045))
+        sx: panX + x * factorX,
+        sy: height - (panY + y * factorY)
       };
     }
 
@@ -611,6 +663,66 @@
 
     // Download DXF Action
     document.getElementById('btnExportDxf').onclick = () => {
+      window.location.href = currentDxfUrl;
+    };
+
+    // View Selector Dropdown Logic
+    const viewTypeBtn = document.getElementById('viewTypeBtn');
+    const viewTypeDropdown = document.getElementById('viewTypeDropdown');
+    const viewTypeTag = document.getElementById('viewTypeTag');
+    const viewTypeIcon = document.getElementById('viewTypeIcon');
+
+    if (viewTypeBtn && viewTypeDropdown) {
+      viewTypeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        viewTypeDropdown.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!viewTypeDropdown.contains(e.target) && e.target !== viewTypeBtn) {
+          viewTypeDropdown.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('.view-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const name = btn.dataset.name;
+          const icon = btn.dataset.icon;
+          const sx = btn.dataset.scalex;
+          const sy = btn.dataset.scaley;
+          const units = btn.dataset.units;
+          const datum = btn.dataset.datum;
+
+          viewTypeTag.innerText = name;
+          viewTypeIcon.innerText = icon;
+          document.getElementById('scaleX').value = sx;
+          document.getElementById('scaleY').value = sy;
+          document.getElementById('unitsSelect').value = units;
+          if (datum) document.getElementById('datumLevel').value = datum;
+
+          viewTypeDropdown.classList.add('hidden');
+
+          // Adapt viewport for preset
+          if (name.includes('Detail')) {
+            zoom = 1.6;
+          } else if (name.includes('Long Section')) {
+            zoom = 0.55;
+          } else {
+            zoom = 0.75;
+          }
+          document.getElementById('zoomLevel').innerText = Math.round(zoom * 100) + '%';
+          draw();
+        });
+      });
+    }
+
+    // Dynamic Scale Inputs Event Listeners
+    document.getElementById('scaleX').addEventListener('input', draw);
+    document.getElementById('scaleY').addEventListener('input', draw);
+
+    // Export All Formats Button Action
+    document.getElementById('btnExportAll').onclick = () => {
+      alert("Exporting Master CAD Deliverables:\n• DXF (AutoCAD 2018 Layered)\n• Vector SVG & Hi-Res PNG\nDownloading master DXF deliverable now...");
       window.location.href = currentDxfUrl;
     };
 
