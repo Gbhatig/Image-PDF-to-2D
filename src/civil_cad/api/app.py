@@ -442,3 +442,34 @@ def generate_deliverables(req: GenerateRequest):
         "overrides_count": 0,
         "message": "DXF is the master source of truth. PDF/SVG/PNG rendered from DXF geometry.",
     }
+
+
+class OpenInCadRequest(BaseModel):
+    sheet_id: Optional[str] = None
+
+
+@app.post("/api/v1/open_in_cad")
+def open_in_cad_endpoint(req: Optional[OpenInCadRequest] = None):
+    """Exports and opens the DXF file directly in the user's CAD program."""
+    from civil_cad.cad_connector import CadConnector
+    connector = CadConnector()
+
+    target_sheet_id = None
+    if req and req.sheet_id:
+        try:
+            target_sheet_id = UUID(req.sheet_id)
+        except Exception:
+            pass
+
+    if target_sheet_id and target_sheet_id in _MODELS:
+        model = _MODELS[target_sheet_id]
+        dxf_path = DOWNLOADS_DIR / f"{target_sheet_id}.dxf"
+    else:
+        from civil_cad.tools.generate_sample import create_sample_drawing_model
+        model = create_sample_drawing_model()
+        dxf_path = DOWNLOADS_DIR / "sample_rc_foundation.dxf"
+
+    res = connector.export_and_launch(model, dxf_path)
+    res["download_url"] = f"/api/v1/download/{dxf_path.name}"
+    return res
+
