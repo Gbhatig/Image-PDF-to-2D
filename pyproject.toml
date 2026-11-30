@@ -20,6 +20,7 @@ dependencies = [
     "uvicorn>=0.29.0",
     "pydantic>=2.7.0",
     "pillow>=10.3.0",
+    "python-multipart>=0.0.9",
 ]
 
 [project.scripts]
