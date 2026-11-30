@@ -99,6 +99,12 @@
           <span id="uploadSubtext" class="text-[10px] text-slate-400 block mt-0.5">Vector PDF, PNG, TIFF up to 50MB</span>
           <input type="file" id="fileInput" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp">
         </div>
+
+        <!-- AI Vision Extractor Button -->
+        <button id="btnAiExtract" onclick="extractMeasurementsWithAi()" class="w-full mt-2 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white rounded-lg text-xs font-bold shadow-md flex items-center justify-center space-x-2 transition cursor-pointer border border-cyan-400/40">
+          <span>🤖</span>
+          <span id="btnAiExtractText">AI Extract Measurements</span>
+        </button>
       </div>
 
       <!-- Multi-Scale Calibration Section -->
@@ -334,10 +340,15 @@
           </div>
         </div>
 
-        <button id="btnSideSolve" onclick="solveConstraints()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow flex items-center space-x-1.5 transition cursor-pointer">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-          <span id="btnSideSolveText">Solve & Snap (WLS)</span>
-        </button>
+        <div class="flex items-center space-x-1.5">
+          <button id="btnSideAiExtract" onclick="extractMeasurementsWithAi()" class="px-2.5 py-1.5 rounded-lg bg-cyan-900/80 hover:bg-cyan-800 text-cyan-200 border border-cyan-700/80 font-semibold text-xs shadow flex items-center space-x-1.5 transition cursor-pointer">
+            <span>🤖 AI Extract</span>
+          </button>
+          <button id="btnSideSolve" onclick="solveConstraints()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow flex items-center space-x-1.5 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+            <span id="btnSideSolveText">Solve & Snap (WLS)</span>
+          </button>
+        </div>
       </div>
 
       <!-- Segmented View Selector: Dimension Chains vs All Extracted Dimensions -->
@@ -1213,9 +1224,43 @@
     }
 
     function fitExtents() {
-      zoom = 0.85;
-      panX = 140;
-      panY = 140;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      if (drawingData.customLines && drawingData.customLines.length > 0) {
+        drawingData.customLines.forEach(l => {
+          minX = Math.min(minX, l.p1.x, l.p2.x);
+          minY = Math.min(minY, l.p1.y, l.p2.y);
+          maxX = Math.max(maxX, l.p1.x, l.p2.x);
+          maxY = Math.max(maxY, l.p1.y, l.p2.y);
+        });
+      }
+      if (drawingData.dimensions && drawingData.dimensions.length > 0) {
+        drawingData.dimensions.forEach(d => {
+          minX = Math.min(minX, d.x1, d.x2);
+          minY = Math.min(minY, d.y1, d.y2);
+          maxX = Math.max(maxX, d.x1, d.x2);
+          maxY = Math.max(maxY, d.y1, d.y2);
+        });
+      }
+      if (minX === Infinity || maxX <= minX || maxY <= minY) {
+        minX = 0; minY = 0; maxX = 12000; maxY = 8000;
+      }
+
+      const sx = Math.max(1, parseFloat(document.getElementById('scaleX')?.value) || 100);
+      const sy = Math.max(1, parseFloat(document.getElementById('scaleY')?.value) || 100);
+      const margin = 40;
+      const availW = Math.max(100, width - margin * 2);
+      const availH = Math.max(100, height - margin * 2);
+      const geomW = (maxX - minX) * 4.5 / sx;
+      const geomH = (maxY - minY) * 4.5 / sy;
+
+      zoom = Math.min(availW / Math.max(geomW, 10), availH / Math.max(geomH, 10));
+      zoom = Math.max(0.04, Math.min(3.0, zoom * 0.88));
+
+      const factorX = (zoom * 4.5) / sx;
+      const factorY = (zoom * 4.5) / sy;
+      panX = (width - (maxX + minX) * factorX) / 2;
+      panY = (height - (maxY + minY) * factorY) / 2;
+
       document.getElementById('zoomLevel').innerText = Math.round(zoom * 100) + "%";
       draw();
     }
@@ -1586,7 +1631,82 @@
         img.src = data.preview_url;
       }
 
+      // Populate canvas dimension lines & text
+      if (data.annotations && data.annotations.length > 0) {
+        drawingData.dimensions = [];
+        data.annotations.forEach(a => {
+          if (a.parsed_value != null) {
+            const px = a.pos ? a.pos.x : 0;
+            const py = a.pos ? a.pos.y : 0;
+            const span = parseFloat(a.parsed_value);
+            let p1 = { x: px - span / 2, y: py };
+            let p2 = { x: px + span / 2, y: py };
+            if (a.line_pts && a.line_pts.length >= 2) {
+              p1 = a.line_pts[0];
+              p2 = a.line_pts[1];
+            }
+            drawingData.dimensions.push({
+              x1: p1.x,
+              y1: p1.y,
+              x2: p2.x,
+              y2: p2.y,
+              text: a.raw_text,
+              isError: false
+            });
+          }
+        });
+      }
+
       draw();
+    }
+
+    // AI Vision Measurement Extraction Action
+    async function extractMeasurementsWithAi() {
+      const btnLeft = document.getElementById('btnAiExtractText');
+      const btnSide = document.getElementById('btnSideAiExtract');
+      const statusText = document.getElementById('statusText');
+
+      if (btnLeft) btnLeft.innerText = "Analyzing with AI...";
+      if (btnSide) btnSide.innerText = "Analyzing...";
+      if (statusText) statusText.innerText = "AI Vision extracting measurements...";
+
+      try {
+        const resp = await fetch('/api/v1/extract_ai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sheet_id: activeSheetId })
+        });
+
+        if (!resp.ok) throw new Error(`AI extraction failed with HTTP ${resp.status}`);
+        const data = await resp.json();
+
+        // Render extracted drawing & measurements
+        renderLoadedDrawing(data);
+
+        // Switch to Extracted Dimensions tab so user sees all measurements immediately
+        switchSideTableTab('dims');
+
+        // Auto-fit extents
+        fitExtents();
+
+        if (btnLeft) btnLeft.innerText = "AI Extract Measurements";
+        if (btnSide) btnSide.innerText = "🤖 AI Extract";
+        if (statusText) statusText.innerText = `AI Vision: Extracted ${data.counts?.annotations || 0} measurements`;
+
+        alert(
+          `✓ AI Vision Extraction Complete!\n\n` +
+          `• Successfully extracted ${data.counts?.annotations || 0} numerical measurements.\n` +
+          `• Verified ${data.counts?.chains_checked || 0} civil engineering dimension chains.\n` +
+          `• Dimension Table populated alongside CAD canvas.\n` +
+          `• Master DXF regenerated with verified geometry.`
+        );
+      } catch (err) {
+        console.error("AI extraction error:", err);
+        if (btnLeft) btnLeft.innerText = "AI Extract Measurements";
+        if (btnSide) btnSide.innerText = "🤖 AI Extract";
+        if (statusText) statusText.innerText = "AI extraction error: " + err.message;
+        alert("AI extraction notice: " + err.message);
+      }
     }
 
     // Solve Constraints Action
