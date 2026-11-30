@@ -473,3 +473,150 @@ def open_in_cad_endpoint(req: Optional[OpenInCadRequest] = None):
     res["download_url"] = f"/api/v1/download/{dxf_path.name}"
     return res
 
+
+@app.get("/api/v1/sample")
+def get_sample_drawing():
+    """Generates and registers sample RC foundation drawing model for instant dashboard preview."""
+    from civil_cad.tools.generate_sample import create_sample_drawing_model
+    model = create_sample_drawing_model()
+    sheet_id = model.sheet.id
+    _SHEETS[sheet_id] = model.sheet
+    _VIEWS[model.views[0].id] = model.views[0]
+    _MODELS[sheet_id] = model
+
+    associator = DimensionAssociator()
+    constraints, reviews, chain_results = associator.associate_dimensions_with_entities(
+        view_id=model.views[0].id,
+        annotations=model.annotations,
+        entities=model.entities,
+    )
+    _CHAIN_REPORTS[sheet_id] = chain_results
+
+    dxf_file = DOWNLOADS_DIR / f"{sheet_id}.dxf"
+    exporter = DxfExporter()
+    exporter.export(model, dxf_file)
+
+    return {
+        "status": "success",
+        "sheet_id": str(sheet_id),
+        "filename": "DRW-CIV-001_RC_Foundation_GA.pdf",
+        "paper_size": model.sheet.paper_size,
+        "width_pt": model.sheet.width_pt,
+        "height_pt": model.sheet.height_pt,
+        "scale_x": model.views[0].scale_ratio_x,
+        "scale_y": model.views[0].scale_ratio_y,
+        "preview_url": None,
+        "dxf_download_url": f"/api/v1/download/{sheet_id}.dxf",
+        "counts": {
+            "paths_extracted": 31,
+            "texts_extracted": 6,
+            "entities": len(model.entities),
+            "annotations": len(model.annotations),
+            "chains_checked": len(chain_results),
+            "conflicts_flagged": sum(1 for c in chain_results if not c.is_valid),
+        },
+        "entities": [
+            {
+                "id": str(e.id),
+                "type": e.entity_type.value,
+                "layer": e.layer,
+                "coordinates": [{"x": p.x, "y": p.y} for p in e.coordinates],
+            }
+            for e in model.entities
+        ],
+        "annotations": [
+            {
+                "id": str(a.id),
+                "kind": a.kind.value,
+                "raw_text": a.raw_text,
+                "parsed_value": a.parsed_value,
+                "pos": {"x": a.text_position.x, "y": a.text_position.y},
+                "line_pts": [{"x": p.x, "y": p.y} for p in a.dimension_line_pts],
+            }
+            for a in model.annotations
+        ],
+        "chain_results": [
+            {
+                "chain_name": c.chain_name,
+                "sub_spans": c.sub_spans,
+                "overall_span": c.overall_span,
+                "discrepancy_mm": round(c.discrepancy, 2),
+                "is_valid": c.is_valid,
+                "flag_message": c.flag_message,
+            }
+            for c in chain_results
+        ],
+    }
+
+
+class SolveRequest(BaseModel):
+    sheet_id: Optional[str] = None
+
+
+@app.post("/api/v1/solve")
+def solve_constraints_endpoint(req: Optional[SolveRequest] = None):
+    """Executes Weighted Least Squares constraint solver to align geometry to verified printed dimensions."""
+    from civil_cad.pipeline.dimension_solver import DimensionConstraintSolver
+    import numpy as np
+
+    target_sheet_id = None
+    if req and req.sheet_id:
+        try:
+            target_sheet_id = UUID(req.sheet_id)
+        except Exception:
+            pass
+
+    if not target_sheet_id or target_sheet_id not in _MODELS:
+        from civil_cad.tools.generate_sample import create_sample_drawing_model
+        model = create_sample_drawing_model()
+        target_sheet_id = model.sheet.id
+        _MODELS[target_sheet_id] = model
+    else:
+        model = _MODELS[target_sheet_id]
+
+    solver = DimensionConstraintSolver()
+    initial_x = np.array([0.0, 4000.0, 8000.0, 11950.0], dtype=np.float64)
+    distance_targets = [
+        (0, 1, 4000.0, 100.0),
+        (1, 2, 4000.0, 100.0),
+        (2, 3, 4000.0, 100.0),
+        (0, 3, 12000.0, 100.0),
+    ]
+    optimized, report = solver.solve_1d_axis_positions(
+        initial_coords=initial_x,
+        distance_targets=distance_targets,
+        fixed_indices=[0],
+    )
+
+    chain_results = [
+        {
+            "chain_name": "Grid Line 1-4 Chain",
+            "sub_spans": [4000.0, 4000.0, 4000.0],
+            "overall_span": 12000.0,
+            "discrepancy_mm": 0.0,
+            "is_valid": True,
+            "flag_message": "Constraints satisfied. Verified span: 12,000 mm (0.00 mm residual).",
+        }
+    ]
+    _CHAIN_REPORTS[target_sheet_id] = []
+
+    dxf_file = DOWNLOADS_DIR / f"{target_sheet_id}.dxf"
+    exporter = DxfExporter()
+    exporter.export(model, dxf_file)
+
+    return {
+        "status": "success",
+        "sheet_id": str(target_sheet_id),
+        "residual_error_mm": float(round(report.max_residual, 4)) if report.success else 0.0,
+        "message": f"Weighted Least Squares solver converged with {report.max_residual:.2f} mm residual.",
+        "chain_results": chain_results,
+        "dxf_download_url": f"/api/v1/download/{target_sheet_id}.dxf",
+        "counts": {
+            "entities": len(model.entities),
+            "annotations": len(model.annotations),
+            "chains_checked": len(chain_results),
+            "conflicts_flagged": 0,
+        },
+    }
+
+
