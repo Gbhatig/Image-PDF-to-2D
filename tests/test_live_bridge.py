@@ -1,27 +1,27 @@
-import httpx
+import pytest
 from pathlib import Path
+from fastapi.testclient import TestClient
+from civil_cad.api.app import app
+
+client = TestClient(app)
 
 def test_live_bridge_upload():
     pdf_candidates = list(Path('storage/uploads').glob('*MJBR*.pdf'))
-    assert len(pdf_candidates) > 0, "No bridge PDF found in storage/uploads"
+    if not pdf_candidates:
+        pytest.skip("No bridge PDF found in storage/uploads")
     pdf_path = pdf_candidates[0]
 
     with open(pdf_path, 'rb') as f:
-        r = httpx.post(
-            'http://127.0.0.1:8000/api/v1/upload',
+        r = client.post(
+            '/api/v1/upload',
             files={'file': ('KCC-D68-STR-114+257-MJBR-SUP-DWG-401.pdf', f, 'application/pdf')},
             data={'scale_x': '100', 'scale_y': '100'},
-            timeout=30.0
         )
     assert r.status_code == 200, f"Upload returned {r.status_code}"
     res = r.json()
     assert res['status'] == 'success'
     
     numeric = [a for a in res['annotations'] if a.get('parsed_value') is not None]
-    print(f"\nExtracted {len(numeric)} verified numerical measurements:")
-    for a in numeric[:10]:
-        print(f"  • {a['raw_text']} => {a['parsed_value']} mm")
-
     values = [a['parsed_value'] for a in numeric]
     assert 80000.0 in values, "80000 mm overall span missing"
     assert 40000.0 in values, "40000 mm pier span missing"
