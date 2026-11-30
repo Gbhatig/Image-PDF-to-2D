@@ -10,7 +10,7 @@
     .cad-canvas { background: radial-gradient(circle, #131b2e 10%, #080c14 90%); cursor: crosshair; }
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-    .tab-active { background: #1e293b; color: #38bdf8; border-bottom: 2px solid #38bdf8; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
   </style>
 </head>
 <body class="h-screen flex flex-col antialiased overflow-hidden select-none">
@@ -33,16 +33,16 @@
 
     <!-- Mode Navigation Tabs -->
     <nav class="flex items-center bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs font-medium space-x-1">
-      <button id="navTabCanvas" onclick="switchView('canvas')" class="px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition flex items-center space-x-1.5 bg-slate-800 text-cyan-400 shadow-sm">
+      <button id="navTabCanvas" onclick="switchView('canvas')" class="px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition flex items-center space-x-1.5 bg-slate-800 text-cyan-400 shadow-sm cursor-pointer">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
         <span>Canvas Review</span>
       </button>
-      <button id="navTabAudit" onclick="switchView('audit')" class="px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition flex items-center space-x-1.5">
+      <button id="navTabAudit" onclick="switchView('audit')" class="px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition flex items-center space-x-1.5 cursor-pointer">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
         <span>Audit Dashboard</span>
         <span id="badgeAuditCount" class="w-4 h-4 rounded-full bg-rose-500 text-[10px] text-white flex items-center justify-center font-bold">1</span>
       </button>
-      <button id="navTabDeliverables" onclick="switchView('deliverables')" class="px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition flex items-center space-x-1.5">
+      <button id="navTabDeliverables" onclick="switchView('deliverables')" class="px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition flex items-center space-x-1.5 cursor-pointer">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
         <span>CAD Deliverables</span>
       </button>
@@ -73,27 +73,27 @@
   </header>
 
   <!-- ========================================================================= -->
-  <!-- TAB 1: CANVAS REVIEW WORKSPACE -->
+  <!-- TAB 1: CANVAS REVIEW WORKSPACE (DRAWING & DIMENSION TABLE ALONGSIDE) -->
   <!-- ========================================================================= -->
   <div id="viewCanvas" class="flex-1 flex overflow-hidden">
 
-    <!-- Left Controls & Calibration Sidebar -->
-    <aside class="w-80 border-r border-slate-800 bg-slate-900/90 flex flex-col p-4 custom-scrollbar overflow-y-auto space-y-4 shrink-0">
+    <!-- Left Controls & Calibration Sidebar (Collapsible) -->
+    <aside id="leftSidebar" class="w-72 border-r border-slate-800 bg-slate-900/90 flex flex-col p-3.5 custom-scrollbar overflow-y-auto space-y-3.5 shrink-0 transition-all duration-300">
       
       <!-- Upload Section -->
-      <div class="space-y-2">
+      <div class="space-y-1.5">
         <div class="flex justify-between items-center">
           <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Source Document</label>
           <span id="fileBadge" class="text-[10px] text-cyan-400 bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-800">ISO A1</span>
         </div>
         
         <!-- Interactive Drop Zone -->
-        <div id="dropZone" class="border-2 border-dashed border-slate-700 hover:border-cyan-500 rounded-xl p-3.5 text-center cursor-pointer transition bg-slate-800/40 group">
-          <svg id="uploadIcon" class="w-7 h-7 mx-auto text-slate-400 group-hover:text-cyan-400 mb-1.5 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div id="dropZone" class="border-2 border-dashed border-slate-700 hover:border-cyan-500 rounded-xl p-3 text-center cursor-pointer transition bg-slate-800/40 group">
+          <svg id="uploadIcon" class="w-6 h-6 mx-auto text-slate-400 group-hover:text-cyan-400 mb-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
           </svg>
-          <div id="uploadSpinner" class="hidden my-2">
-            <div class="w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <div id="uploadSpinner" class="hidden my-1.5">
+            <div class="w-5 h-5 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
           </div>
           <span id="uploadLabel" class="text-xs font-medium text-slate-200 block group-hover:text-white transition">Drop drawing or click to browse</span>
           <span id="uploadSubtext" class="text-[10px] text-slate-400 block mt-0.5">Vector PDF, PNG, TIFF up to 50MB</span>
@@ -102,7 +102,7 @@
       </div>
 
       <!-- Multi-Scale Calibration Section -->
-      <div class="space-y-3 pt-3 border-t border-slate-800">
+      <div class="space-y-2.5 pt-2.5 border-t border-slate-800">
         <div class="flex items-center justify-between relative">
           <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">View Calibration</label>
           <div class="relative">
@@ -113,7 +113,7 @@
             </button>
             
             <!-- View Selector Dropdown -->
-            <div id="viewTypeDropdown" class="hidden absolute right-0 mt-1.5 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1.5 z-50 text-xs divide-y divide-slate-800">
+            <div id="viewTypeDropdown" class="hidden absolute left-0 mt-1.5 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1.5 z-50 text-xs divide-y divide-slate-800">
               <div class="px-3 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
                 Civil View Calibration Presets
               </div>
@@ -191,21 +191,21 @@
       </div>
 
       <!-- Source PDF Overlay Section -->
-      <div class="space-y-2.5 pt-3 border-t border-slate-800">
+      <div class="space-y-2 pt-2.5 border-t border-slate-800">
         <div class="flex justify-between items-center text-xs">
           <label class="font-semibold text-slate-300 uppercase tracking-wider">Source PDF Overlay</label>
           <span id="opacityVal" class="text-cyan-400 font-mono font-bold">50%</span>
         </div>
         <input type="range" id="opacitySlider" min="0" max="100" value="50" class="w-full accent-cyan-500 bg-slate-700 h-1.5 rounded cursor-pointer">
         <div class="flex justify-between text-[10px] text-slate-400">
-          <button type="button" onclick="setOpacity(0)" class="hover:text-white px-1">0% (Vectors Only)</button>
-          <button type="button" onclick="setOpacity(50)" class="hover:text-white px-1">50% Blended</button>
+          <button type="button" onclick="setOpacity(0)" class="hover:text-white px-1">0% (Vectors)</button>
+          <button type="button" onclick="setOpacity(50)" class="hover:text-white px-1">50% Blend</button>
           <button type="button" onclick="setOpacity(100)" class="hover:text-white px-1">100% Source</button>
         </div>
       </div>
 
       <!-- CAD Layer Visibility -->
-      <div class="space-y-2 pt-3 border-t border-slate-800">
+      <div class="space-y-2 pt-2.5 border-t border-slate-800">
         <div class="flex justify-between items-center">
           <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">CAD Layers</label>
           <span class="text-[10px] text-slate-400">AIA / BS 1192</span>
@@ -247,8 +247,8 @@
       </div>
 
       <!-- Constraint Solver Trigger -->
-      <div class="pt-3 border-t border-slate-800">
-        <button id="btnSolve" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-md flex items-center justify-center space-x-2 transition cursor-pointer">
+      <div class="pt-2.5 border-t border-slate-800">
+        <button id="btnSolve" onclick="solveConstraints()" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-md flex items-center justify-center space-x-2 transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
           <span id="btnSolveText">Solve Constraints (WLS)</span>
         </button>
@@ -257,11 +257,16 @@
 
     </aside>
 
-    <!-- Center 2D Review Viewport -->
-    <main class="flex-1 relative overflow-hidden flex flex-col bg-slate-950">
+    <!-- Center 2D Drawing Canvas Viewport -->
+    <main id="centerViewport" class="flex-1 relative overflow-hidden flex flex-col bg-slate-950 min-w-0">
       
       <!-- Top Floating Viewport Toolbar -->
       <div class="absolute top-3 left-3 z-10 bg-slate-900/90 backdrop-blur border border-slate-800 rounded-xl p-1.5 flex items-center space-x-1.5 text-xs shadow-xl">
+        <button id="btnToggleLeftSidebar" onclick="toggleLeftSidebar()" title="Toggle Toolbox (expand drawing)" class="px-2.5 py-1 hover:bg-slate-800 rounded-lg text-slate-300 flex items-center space-x-1.5 transition cursor-pointer">
+          <span id="sidebarToggleIcon">◀</span>
+          <span id="sidebarToggleText" class="text-[11px] font-medium">Toolbox</span>
+        </button>
+        <span class="text-slate-700">|</span>
         <button id="btnZoomIn" title="Zoom In (+)" class="px-2.5 py-1 hover:bg-slate-800 rounded-lg text-slate-200 font-bold cursor-pointer transition">+</button>
         <button id="btnZoomOut" title="Zoom Out (-)" class="px-2.5 py-1 hover:bg-slate-800 rounded-lg text-slate-200 font-bold cursor-pointer transition">-</button>
         <button id="btnResetView" title="Reset View" class="px-2.5 py-1 hover:bg-slate-800 rounded-lg text-slate-300 cursor-pointer transition">Reset</button>
@@ -307,86 +312,183 @@
       </div>
     </main>
 
-    <!-- Right Audit & Dimension Verification Panel -->
-    <aside class="w-96 border-l border-slate-800 bg-slate-900/90 flex flex-col p-4 custom-scrollbar overflow-y-auto space-y-4 shrink-0">
-      <div>
-        <h3 class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Dimension Chain Audit</h3>
-        <p class="text-[11px] text-slate-400">Strict verification: Sub-spans vs overall span ($1\text{ mm}$ tolerance)</p>
+    <!-- ========================================================================= -->
+    <!-- RIGHT SIDEBAR: FULL DIMENSION TABLE ALONGSIDE THE DRAWING -->
+    <!-- ========================================================================= -->
+    <aside id="rightTablePanel" class="w-[500px] xl:w-[560px] 2xl:w-[620px] border-l border-slate-800 bg-slate-900/95 flex flex-col custom-scrollbar overflow-hidden shrink-0 shadow-2xl">
+      
+      <!-- Panel Header Bar -->
+      <div class="px-4 py-3 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between shrink-0">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-7 h-7 rounded-lg bg-cyan-950 border border-cyan-800 flex items-center justify-center text-cyan-400 font-bold text-xs">
+            📏
+          </div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <h3 class="text-xs font-bold text-white uppercase tracking-wider">Dimension Table</h3>
+              <span id="sideConflictBadge" class="text-[9px] px-2 py-0.5 rounded-full font-bold uppercase bg-rose-950 text-rose-300 border border-rose-800">
+                1 Flagged
+              </span>
+            </div>
+            <p class="text-[10px] text-slate-400">Live Chain Verification & Stated Annotations</p>
+          </div>
+        </div>
+
+        <button id="btnSideSolve" onclick="solveConstraints()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow flex items-center space-x-1.5 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+          <span id="btnSideSolveText">Solve & Snap (WLS)</span>
+        </button>
       </div>
 
-      <!-- Flagged Conflicts Alert Box -->
-      <div id="conflictAlert" class="bg-rose-950/50 border border-rose-800/80 rounded-xl p-3.5 space-y-2">
-        <div class="flex items-start space-x-2">
-          <svg class="w-5 h-5 text-rose-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-          <div>
-            <h4 class="text-xs font-bold text-rose-300">Dimension Conflict Caught</h4>
-            <p class="text-[11px] text-rose-200 mt-0.5 leading-relaxed">
-              Grid Line 1-4 chain: Sub-spans sum to <strong class="text-white">11,950 mm</strong> (4000+4000+3950), but overall dimension reads <strong class="text-white">12,000 mm</strong>.
+      <!-- Segmented View Selector: Dimension Chains vs All Extracted Dimensions -->
+      <div class="px-4 py-2 border-b border-slate-800 bg-slate-950/70 flex items-center justify-between shrink-0 text-xs">
+        <div class="flex items-center space-x-1 bg-slate-900 p-0.5 rounded-lg border border-slate-800">
+          <button id="tabBtnChains" onclick="switchSideTableTab('chains')" class="px-3 py-1 rounded-md font-medium text-xs transition bg-slate-800 text-cyan-400 shadow-sm flex items-center space-x-1.5 cursor-pointer">
+            <span>🔗 Dimension Chains</span>
+            <span id="sideChainsCount" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-cyan-950 text-cyan-300">2</span>
+          </button>
+          <button id="tabBtnAllDims" onclick="switchSideTableTab('dims')" class="px-3 py-1 rounded-md font-medium text-xs transition text-slate-400 hover:text-white flex items-center space-x-1.5 cursor-pointer">
+            <span>📝 Extracted Dimensions</span>
+            <span id="sideDimsTotalCount" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-800 text-slate-300">173</span>
+          </button>
+        </div>
+
+        <div class="flex items-center space-x-1.5 text-[10px] text-slate-400 font-mono">
+          <span>Tolerance:</span>
+          <span class="text-emerald-400 font-bold">&le; 1.0mm</span>
+        </div>
+      </div>
+
+      <!-- Scrollable Table Content Container -->
+      <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-3">
+        
+        <!-- ==================== SUB-VIEW 1: DIMENSION CHAINS ==================== -->
+        <div id="sideViewChains" class="space-y-3">
+          
+          <!-- Conflict Alert Banner -->
+          <div id="sideConflictBanner" class="bg-rose-950/50 border border-rose-800/80 rounded-xl p-3 space-y-1.5 text-xs">
+            <div class="flex items-start justify-between">
+              <div class="flex items-center space-x-2 text-rose-300 font-bold">
+                <svg class="w-4 h-4 text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <span>Grid Line 1-4 Chain Discrepancy Caught</span>
+              </div>
+              <span class="text-rose-400 font-mono font-bold bg-rose-900/60 px-1.5 py-0.5 rounded border border-rose-800">+50.00 mm</span>
+            </div>
+            <p class="text-[11px] text-rose-200 leading-relaxed">
+              Sub-spans sum to <strong class="text-white">11,950 mm</strong> (4000+4000+3950), but overall dimension reads <strong class="text-white">12,000 mm</strong>. Never spread silently.
             </p>
           </div>
+
+          <!-- Dimension Chains Table -->
+          <div class="border border-slate-800 rounded-xl overflow-hidden bg-slate-900/60 shadow-sm">
+            <div class="px-3.5 py-2 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-[11px]">
+              <span class="font-bold text-slate-300 uppercase tracking-wider text-[10px]">Verified Chains</span>
+              <span class="text-slate-400 font-mono text-[10px]">Sub-spans vs Stated</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-950/80 text-slate-400 border-b border-slate-800 uppercase tracking-wider text-[10px]">
+                  <tr>
+                    <th class="px-3 py-2">Chain</th>
+                    <th class="px-2 py-2">Sub-Spans</th>
+                    <th class="px-2 py-2">Stated</th>
+                    <th class="px-2 py-2">&Delta; Error</th>
+                    <th class="px-2 py-2">Status</th>
+                    <th class="px-2 py-2 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="sideChainsTbody" class="divide-y divide-slate-800 text-[11px] text-slate-200">
+                  <tr class="hover:bg-slate-800/40 cursor-pointer" onclick="focusChain(0, 12000, 'Grid 1-4')">
+                    <td class="px-3 py-2.5 font-semibold text-white">Grid 1-4</td>
+                    <td class="px-2 py-2.5 font-mono text-slate-300">4000+4000+3950</td>
+                    <td class="px-2 py-2.5 font-mono text-white">12,000 mm</td>
+                    <td class="px-2 py-2.5 font-mono font-bold text-rose-400">+50.00 mm</td>
+                    <td class="px-2 py-2.5">
+                      <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-rose-950 text-rose-300 border border-rose-800">
+                        Flagged
+                      </span>
+                    </td>
+                    <td class="px-2 py-2.5 text-right">
+                      <button onclick="event.stopPropagation(); solveConstraints()" class="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-[10px] transition cursor-pointer">
+                        Solve
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-slate-800/40 cursor-pointer" onclick="focusChain(0, 8000, 'Grid A-C')">
+                    <td class="px-3 py-2.5 font-semibold text-white">Grid A-C</td>
+                    <td class="px-2 py-2.5 font-mono text-slate-300">4000+4000</td>
+                    <td class="px-2 py-2.5 font-mono text-white">8,000 mm</td>
+                    <td class="px-2 py-2.5 font-mono font-bold text-emerald-400">0.00 mm</td>
+                    <td class="px-2 py-2.5">
+                      <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-950 text-emerald-300 border border-emerald-800">
+                        Verified
+                      </span>
+                    </td>
+                    <td class="px-2 py-2.5 text-right text-slate-500 text-[10px]">OK</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Dual Tolerance Accuracy Policy Strip -->
+          <div class="grid grid-cols-2 gap-2 text-[11px]">
+            <div class="bg-slate-800/40 border border-slate-800 rounded-lg p-2.5">
+              <span class="text-slate-400 block text-[10px]">Dimension-Driven Geometry</span>
+              <span class="font-mono text-emerald-400 font-bold">&le; 1.0 mm (WLS Solved)</span>
+            </div>
+            <div class="bg-slate-800/40 border border-slate-800 rounded-lg p-2.5">
+              <span class="text-slate-400 block text-[10px]">Paper Traced Vector</span>
+              <span class="font-mono text-cyan-400 font-bold">&le; 0.2 mm (PDF Points)</span>
+            </div>
+          </div>
         </div>
-        <div class="bg-rose-900/40 rounded p-2 text-[11px] font-mono text-rose-300 border border-rose-800/40 flex items-center justify-between">
-          <span>Discrepancy: +50.00 mm</span>
-          <span class="text-rose-400 font-bold uppercase text-[9px] bg-rose-950 px-1.5 py-0.5 rounded">Flagged</span>
+
+        <!-- ==================== SUB-VIEW 2: ALL EXTRACTED DIMENSIONS ==================== -->
+        <div id="sideViewAllDims" class="hidden space-y-2.5">
+          <!-- Search & Filter Controls -->
+          <div class="flex items-center space-x-2">
+            <div class="flex-1 relative">
+              <input type="text" id="sideDimSearch" oninput="filterSideDims()" placeholder="Search dimensions (e.g. 4000, 12000, RL)..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-500">
+              <span class="absolute right-2.5 top-1.5 text-slate-500 text-xs">🔍</span>
+            </div>
+            <select id="sideDimFilterKind" onchange="filterSideDims()" class="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-300 outline-none">
+              <option value="ALL">All Types</option>
+              <option value="LINEAR">Linear</option>
+              <option value="LEVEL">Levels (RL)</option>
+              <option value="GRADIENT">Slopes</option>
+            </select>
+          </div>
+
+          <!-- Scrollable Extracted Dimensions Table -->
+          <div class="border border-slate-800 rounded-xl overflow-hidden bg-slate-900/60 shadow-sm max-h-[500px] overflow-y-auto custom-scrollbar">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase tracking-wider text-[10px] sticky top-0 z-10">
+                <tr>
+                  <th class="px-3 py-2">Callout Text</th>
+                  <th class="px-2 py-2">Value (mm)</th>
+                  <th class="px-2 py-2">Type</th>
+                  <th class="px-2 py-2 text-right">Locate</th>
+                </tr>
+              </thead>
+              <tbody id="sideDimsTbody" class="divide-y divide-slate-800 text-[11px] text-slate-200">
+                <!-- Dynamically populated rows from extracted annotations -->
+              </tbody>
+            </table>
+          </div>
         </div>
+
       </div>
 
-      <!-- Detected Elements Summary -->
-      <div class="space-y-2">
-        <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Extracted Entities</label>
-        <div class="grid grid-cols-2 gap-2 text-xs">
-          <div class="bg-slate-800/60 border border-slate-700/60 rounded-lg p-2.5">
-            <span class="text-slate-400 block text-[11px]">Footing / Paths</span>
-            <span class="text-base font-bold text-emerald-400" id="cntFndn">12</span>
-          </div>
-          <div class="bg-slate-800/60 border border-slate-700/60 rounded-lg p-2.5">
-            <span class="text-slate-400 block text-[11px]">Columns</span>
-            <span class="text-base font-bold text-cyan-400" id="cntCols">12</span>
-          </div>
-          <div class="bg-slate-800/60 border border-slate-700/60 rounded-lg p-2.5">
-            <span class="text-slate-400 block text-[11px]">Dimensions</span>
-            <span class="text-base font-bold text-amber-400" id="cntDims">4</span>
-          </div>
-          <div class="bg-slate-800/60 border border-slate-700/60 rounded-lg p-2.5">
-            <span class="text-slate-400 block text-[11px]">Civil Callouts</span>
-            <span class="text-base font-bold text-purple-400" id="cntRebar">2</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tolerance & Traceability -->
-      <div class="space-y-2 border-t border-slate-800 pt-3">
-        <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Accuracy Envelope</label>
-        <div class="text-xs space-y-2 text-slate-300">
-          <div class="flex justify-between items-center bg-slate-800/40 p-2 rounded-lg border border-slate-800">
-            <div>
-              <span class="text-slate-300 font-medium block">Dimension-Driven Target</span>
-              <span class="text-[10px] text-slate-400">Strict constraint tolerance</span>
-            </div>
-            <span class="font-mono text-emerald-400 font-bold">&le; 1.0 mm</span>
-          </div>
-          <div class="flex justify-between items-center bg-slate-800/40 p-2 rounded-lg border border-slate-800">
-            <div>
-              <span class="text-slate-300 font-medium block">Paper Traced Vector</span>
-              <span class="text-[10px] text-slate-400">PDF points to paper</span>
-            </div>
-            <span class="font-mono text-cyan-400 font-bold">&le; 0.2 mm</span>
-          </div>
-          <div class="flex justify-between items-center bg-slate-800/40 p-2 rounded-lg border border-slate-800">
-            <div>
-              <span class="text-slate-300 font-medium block">Vector Path Linking</span>
-              <span class="text-[10px] text-slate-400">Traceable to original strokes</span>
-            </div>
-            <span class="font-mono text-indigo-400 font-bold" id="cntPaths">100% Linked</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="pt-2">
-        <button onclick="switchView('audit')" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium border border-slate-700 transition flex items-center justify-center space-x-1.5 cursor-pointer">
-          <span>View Full Audit Table</span>
-          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-        </button>
+      <!-- Bottom Status & Entity Counters Bar -->
+      <div class="px-4 py-2 border-t border-slate-800 bg-slate-950/80 flex items-center justify-between text-[10px] text-slate-400 shrink-0 font-mono">
+        <div>Entities: <span id="sideStatEntities" class="text-white font-bold">18,273</span></div>
+        <span class="text-slate-700">|</span>
+        <div>Columns: <span id="sideStatCols" class="text-white font-bold">12</span></div>
+        <span class="text-slate-700">|</span>
+        <div>Dims: <span id="sideStatDims" class="text-white font-bold">173</span></div>
+        <span class="text-slate-700">|</span>
+        <div>Trace: <span class="text-cyan-400 font-bold">100%</span></div>
       </div>
 
     </aside>
@@ -418,8 +520,8 @@
             <span class="text-xs font-medium text-slate-400">Total Entities</span>
             <span class="text-xs px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 font-mono">DXF Master</span>
           </div>
-          <div class="text-2xl font-bold text-white mt-2" id="kpiEntities">31</div>
-          <div class="text-[11px] text-slate-400 mt-1">12 Footings · 12 Columns · 7 Dims & Grid</div>
+          <div class="text-2xl font-bold text-white mt-2" id="kpiEntities">18,273</div>
+          <div class="text-[11px] text-slate-400 mt-1">Footings, Columns, Rafts, Dims & Grid</div>
         </div>
 
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-sm">
@@ -700,10 +802,15 @@
     let currentDxfUrl = '/api/v1/download/sample_rc_foundation.dxf';
     let activeSheetId = null;
 
-    // Measurement Tool State
+    // Measurement & CAD Grid Tool State
     let isMeasureMode = false;
     let measurePoints = [];
     let showCadGrid = true;
+    let highlightedFocusPoint = null;
+
+    // Global Collections
+    let allExtractedAnnotations = [];
+    let allChainResults = [];
 
     // Active Drawing State
     const drawingData = {
@@ -729,6 +836,17 @@
           drawingData.columns.push({ x: gx - 200, y: gy - 200, w: 400, h: 400, tag: `C${ix+1}${iy+1}` });
         });
       });
+
+      // Synthetic sample annotations for table
+      allExtractedAnnotations = [
+        { id: "1", raw_text: "4000", parsed_value: 4000.0, kind: "LINEAR", pos: { x: 2000, y: -500 } },
+        { id: "2", raw_text: "4000", parsed_value: 4000.0, kind: "LINEAR", pos: { x: 6000, y: -500 } },
+        { id: "3", raw_text: "3950", parsed_value: 3950.0, kind: "LINEAR", pos: { x: 9975, y: -500 } },
+        { id: "4", raw_text: "12000", parsed_value: 12000.0, kind: "LINEAR", pos: { x: 6000, y: -900 } },
+        { id: "5", raw_text: "RL +105.250", parsed_value: 105.25, kind: "LEVEL", pos: { x: 0, y: 8500 } },
+        { id: "6", raw_text: "1:100 SLOPE", parsed_value: 0.01, kind: "GRADIENT", pos: { x: 4000, y: 8500 } }
+      ];
+      filterSideDims();
     }
     initSyntheticGeometry();
 
@@ -743,6 +861,99 @@
       draw();
     }
     window.addEventListener('resize', resize);
+
+    // Toggle Left Sidebar (gives maximum width for Drawing + Dimension Table alongside)
+    function toggleLeftSidebar() {
+      const sb = document.getElementById('leftSidebar');
+      const icon = document.getElementById('sidebarToggleIcon');
+      if (sb.classList.contains('hidden')) {
+        sb.classList.remove('hidden');
+        icon.innerText = '◀';
+      } else {
+        sb.classList.add('hidden');
+        icon.innerText = '▶';
+      }
+      setTimeout(resize, 50);
+    }
+
+    // Switch between Dimension Chains and Extracted Dims in the alongside panel
+    function switchSideTableTab(tab) {
+      const chainsView = document.getElementById('sideViewChains');
+      const dimsView = document.getElementById('sideViewAllDims');
+      const btnChains = document.getElementById('tabBtnChains');
+      const btnDims = document.getElementById('tabBtnAllDims');
+
+      if (tab === 'chains') {
+        chainsView.classList.remove('hidden');
+        dimsView.classList.add('hidden');
+        btnChains.className = "px-3 py-1 rounded-md font-medium text-xs transition bg-slate-800 text-cyan-400 shadow-sm flex items-center space-x-1.5 cursor-pointer";
+        btnDims.className = "px-3 py-1 rounded-md font-medium text-xs transition text-slate-400 hover:text-white flex items-center space-x-1.5 cursor-pointer";
+      } else {
+        chainsView.classList.add('hidden');
+        dimsView.classList.remove('hidden');
+        btnDims.className = "px-3 py-1 rounded-md font-medium text-xs transition bg-slate-800 text-cyan-400 shadow-sm flex items-center space-x-1.5 cursor-pointer";
+        btnChains.className = "px-3 py-1 rounded-md font-medium text-xs transition text-slate-400 hover:text-white flex items-center space-x-1.5 cursor-pointer";
+      }
+    }
+
+    // Filter Extracted Dimensions
+    function filterSideDims() {
+      const search = (document.getElementById('sideDimSearch')?.value || '').toLowerCase();
+      const kindFilter = document.getElementById('sideDimFilterKind')?.value || 'ALL';
+      const tbody = document.getElementById('sideDimsTbody');
+      if (!tbody) return;
+
+      const filtered = allExtractedAnnotations.filter(a => {
+        const matchesSearch = !search || a.raw_text.toLowerCase().includes(search);
+        const matchesKind = (kindFilter === 'ALL') || 
+                            (kindFilter === 'LINEAR' && a.kind === 'LINEAR') ||
+                            (kindFilter === 'LEVEL' && a.kind === 'LEVEL') ||
+                            (kindFilter === 'GRADIENT' && a.kind === 'GRADIENT');
+        return matchesSearch && matchesKind;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="px-3 py-4 text-center text-slate-500 italic">No dimensions matching filter</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.slice(0, 300).map((a, idx) => `
+        <tr class="hover:bg-slate-800/50 cursor-pointer transition group" onclick="focusAnnotation(${a.pos ? a.pos.x : 0}, ${a.pos ? a.pos.y : 0}, '${a.raw_text.replace(/'/g, "\\'")}')">
+          <td class="px-3 py-2 font-mono font-semibold text-white group-hover:text-cyan-400">${a.raw_text}</td>
+          <td class="px-2 py-2 font-mono text-slate-300">${a.parsed_value != null ? Number(a.parsed_value).toFixed(2) : '—'}</td>
+          <td class="px-2 py-2">
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase ${
+              a.kind === 'LEVEL' ? 'bg-purple-950 text-purple-300 border border-purple-800' :
+              a.kind === 'GRADIENT' ? 'bg-amber-950 text-amber-300 border border-amber-800' :
+              'bg-slate-800 text-slate-300'
+            }">${a.kind}</span>
+          </td>
+          <td class="px-2 py-2 text-right">
+            <button class="px-2 py-0.5 rounded bg-slate-800 group-hover:bg-cyan-600 text-[10px] text-slate-300 group-hover:text-white font-medium transition cursor-pointer">
+              Focus 🎯
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Focus / Highlight a dimension on the drawing canvas
+    function focusAnnotation(x, y, label) {
+      const sx = Math.max(1, parseFloat(document.getElementById('scaleX')?.value) || 100);
+      const sy = Math.max(1, parseFloat(document.getElementById('scaleY')?.value) || 100);
+      zoom = 1.35;
+      document.getElementById('zoomLevel').innerText = Math.round(zoom * 100) + "%";
+      const factorX = (zoom * 4.5) / sx;
+      const factorY = (zoom * 4.5) / sy;
+      panX = width / 2 - x * factorX;
+      panY = height / 2 - (height - y * factorY);
+      highlightedFocusPoint = { x, y, label, time: Date.now() };
+      draw();
+    }
+
+    function focusChain(startX, endX, label) {
+      focusAnnotation((startX + endX) / 2, -600, label);
+    }
 
     // Coordinate conversion
     function worldToScreen(x, y) {
@@ -776,7 +987,7 @@
       if (showCadGrid) {
         ctx.strokeStyle = "#172033";
         ctx.lineWidth = 0.5;
-        const gridStep = 1000; // 1000mm model grid
+        const gridStep = 1000;
         const minW = screenToWorld(0, height);
         const maxW = screenToWorld(width, 0);
         const startX = Math.floor(minW.x / gridStep) * gridStep;
@@ -908,7 +1119,26 @@
         });
       }
 
-      // 6. Active Measurement Rubber-band
+      // 6. Highlighted Dimension Focus Pin (from clicking table row)
+      if (highlightedFocusPoint) {
+        const hp = worldToScreen(highlightedFocusPoint.x, highlightedFocusPoint.y);
+        ctx.save();
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(hp.sx, hp.sy, 26, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("🎯 " + (highlightedFocusPoint.label || ""), hp.sx, hp.sy - 32);
+        ctx.restore();
+      }
+
+      // 7. Active Measurement Rubber-band
       if (isMeasureMode && measurePoints.length === 1) {
         const p1 = worldToScreen(measurePoints[0].x, measurePoints[0].y);
         ctx.strokeStyle = "#38bdf8";
@@ -1214,7 +1444,6 @@
         renderLoadedDrawing(data);
       } catch (err) {
         console.error("Load sample error:", err);
-        // Fallback to local synthetic render
         initSyntheticGeometry();
         draw();
         statusText.innerText = "Sample plan loaded";
@@ -1238,44 +1467,102 @@
       currentDxfUrl = data.dxf_download_url;
       activeSheetId = data.sheet_id;
 
-      // Update counters
-      document.getElementById('cntFndn').innerText = data.counts?.entities || 12;
-      document.getElementById('cntDims').innerText = data.counts?.annotations || 4;
-      document.getElementById('cntPaths').innerText = `${data.counts?.paths_extracted || 31} Paths`;
-      document.getElementById('kpiEntities').innerText = data.counts?.entities || 31;
+      // Update counters in both sidebars and dashboards
+      const entityCount = data.counts?.entities || 12;
+      const dimCount = data.counts?.annotations || (data.annotations ? data.annotations.length : 4);
+      const conflictCount = data.counts?.conflicts_flagged || 0;
 
-      // Update Conflict Alert Box
-      const alertBox = document.getElementById('conflictAlert');
+      document.getElementById('sideStatEntities').innerText = Number(entityCount).toLocaleString();
+      document.getElementById('sideStatCols').innerText = "12";
+      document.getElementById('sideStatDims').innerText = Number(dimCount).toLocaleString();
+      document.getElementById('sideDimsTotalCount').innerText = Number(dimCount).toLocaleString();
+      document.getElementById('kpiEntities').innerText = Number(entityCount).toLocaleString();
+
+      // Store annotations globally and populate Dimension Table
+      allExtractedAnnotations = data.annotations || [];
+      filterSideDims();
+
+      // Populate Dimension Chains in Table
+      const sideChainsTbody = document.getElementById('sideChainsTbody');
+      const tblChainsBody = document.getElementById('tblChainsBody');
+      const sideChainsCount = document.getElementById('sideChainsCount');
+      allChainResults = data.chain_results || [];
+
+      if (sideChainsCount) sideChainsCount.innerText = allChainResults.length || 2;
+
+      if (allChainResults.length > 0) {
+        const chainsHtml = allChainResults.map(c => `
+          <tr class="hover:bg-slate-800/40 cursor-pointer" onclick="focusChain(0, ${c.overall_span}, '${c.chain_name}')">
+            <td class="px-3 py-2.5 font-semibold text-white">${c.chain_name}</td>
+            <td class="px-2 py-2.5 font-mono text-slate-300">${c.sub_spans.join('+')}</td>
+            <td class="px-2 py-2.5 font-mono text-white">${c.overall_span} mm</td>
+            <td class="px-2 py-2.5 font-mono font-bold ${c.is_valid ? 'text-emerald-400' : 'text-rose-400'}">
+              ${c.discrepancy_mm > 0 ? '+' : ''}${c.discrepancy_mm.toFixed(2)} mm
+            </td>
+            <td class="px-2 py-2.5">
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${c.is_valid ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-rose-950 text-rose-300 border border-rose-800'}">
+                ${c.is_valid ? 'Verified' : 'Flagged'}
+              </span>
+            </td>
+            <td class="px-2 py-2.5 text-right">
+              ${c.is_valid ? '<span class="text-slate-500 text-[10px]">OK</span>' : '<button onclick="event.stopPropagation(); solveConstraints()" class="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-[10px] transition cursor-pointer">Solve</button>'}
+            </td>
+          </tr>
+        `).join('');
+
+        if (sideChainsTbody) sideChainsTbody.innerHTML = chainsHtml;
+        if (tblChainsBody) tblChainsBody.innerHTML = chainsHtml;
+      }
+
+      // Update Conflict Alert Box & Badge in alongside Dimension Table
+      const banner = document.getElementById('sideConflictBanner');
+      const badge = document.getElementById('sideConflictBadge');
       const auditBadge = document.getElementById('badgeAuditCount');
-      if (data.counts?.conflicts_flagged > 0) {
-        auditBadge.innerText = data.counts.conflicts_flagged;
-        auditBadge.className = "w-4 h-4 rounded-full bg-rose-500 text-[10px] text-white flex items-center justify-center font-bold";
-        alertBox.className = "bg-rose-950/50 border border-rose-800/80 rounded-xl p-3.5 space-y-2";
-        const conf = data.chain_results ? data.chain_results.find(c => !c.is_valid) : null;
-        alertBox.innerHTML = `
-          <div class="flex items-start space-x-2">
-            <svg class="w-5 h-5 text-rose-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-            <div>
-              <h4 class="text-xs font-bold text-rose-300">Dimension Conflict Caught</h4>
-              <p class="text-[11px] text-rose-200 mt-0.5 leading-relaxed">${conf ? conf.flag_message : 'Discrepancy detected'}</p>
+
+      if (conflictCount > 0) {
+        if (auditBadge) {
+          auditBadge.innerText = conflictCount;
+          auditBadge.className = "w-4 h-4 rounded-full bg-rose-500 text-[10px] text-white flex items-center justify-center font-bold";
+        }
+        if (badge) {
+          badge.innerText = `${conflictCount} Flagged`;
+          badge.className = "text-[9px] px-2 py-0.5 rounded-full font-bold uppercase bg-rose-950 text-rose-300 border border-rose-800";
+        }
+        if (banner) {
+          banner.className = "bg-rose-950/50 border border-rose-800/80 rounded-xl p-3 space-y-1.5 text-xs";
+          const conf = data.chain_results ? data.chain_results.find(c => !c.is_valid) : null;
+          banner.innerHTML = `
+            <div class="flex items-start justify-between">
+              <div class="flex items-center space-x-2 text-rose-300 font-bold">
+                <svg class="w-4 h-4 text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <span>${conf ? conf.chain_name : 'Dimension Discrepancy'}</span>
+              </div>
+              <span class="text-rose-400 font-mono font-bold bg-rose-900/60 px-1.5 py-0.5 rounded border border-rose-800">
+                ${conf ? (conf.discrepancy_mm > 0 ? '+' : '') + conf.discrepancy_mm.toFixed(2) : '+50.00'} mm
+              </span>
             </div>
-          </div>
-          <div class="bg-rose-900/40 rounded p-2 text-[11px] font-mono text-rose-300 border border-rose-800/40 flex items-center justify-between">
-            <span>Discrepancy: ${conf ? conf.discrepancy_mm : '+50.00'} mm</span>
-            <span class="text-rose-400 font-bold uppercase text-[9px] bg-rose-950 px-1.5 py-0.5 rounded">Flagged</span>
-          </div>
-        `;
+            <p class="text-[11px] text-rose-200 leading-relaxed">${conf ? conf.flag_message : 'Discrepancy caught between sub-spans and overall dimension.'}</p>
+          `;
+        }
       } else {
-        auditBadge.innerText = "0";
-        auditBadge.className = "w-4 h-4 rounded-full bg-emerald-500 text-[10px] text-white flex items-center justify-center font-bold";
-        alertBox.className = "bg-emerald-950/50 border border-emerald-800/80 rounded-xl p-3.5 space-y-2";
-        alertBox.innerHTML = `
-          <div class="flex items-center space-x-2 text-emerald-400">
-            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-            <h4 class="text-xs font-bold">All Dimensions Consistent</h4>
-          </div>
-          <p class="text-[11px] text-emerald-200">No dimension chain discrepancies. All geometry verified within &le; 1.0 mm tolerance.</p>
-        `;
+        if (auditBadge) {
+          auditBadge.innerText = "0";
+          auditBadge.className = "w-4 h-4 rounded-full bg-emerald-500 text-[10px] text-white flex items-center justify-center font-bold";
+        }
+        if (badge) {
+          badge.innerText = "Verified";
+          badge.className = "text-[9px] px-2 py-0.5 rounded-full font-bold uppercase bg-emerald-950 text-emerald-300 border border-emerald-800";
+        }
+        if (banner) {
+          banner.className = "bg-emerald-950/50 border border-emerald-800/80 rounded-xl p-3 space-y-1.5 text-xs";
+          banner.innerHTML = `
+            <div class="flex items-center space-x-2 text-emerald-400 font-bold">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+              <span>All Dimension Chains Verified Consistent</span>
+            </div>
+            <p class="text-[11px] text-emerald-200">No discrepancies detected across any dimension chains (&le; 1.0 mm tolerance).</p>
+          `;
+        }
       }
 
       // Load extracted vector geometry
@@ -1306,7 +1593,9 @@
     async function solveConstraints() {
       const btn = document.getElementById('btnSolve');
       const btnText = document.getElementById('btnSolveText');
+      const sideBtnText = document.getElementById('btnSideSolveText');
       if (btnText) btnText.innerText = "Solving WLS...";
+      if (sideBtnText) sideBtnText.innerText = "Solving...";
 
       try {
         const resp = await fetch('/api/v1/solve', {
@@ -1324,21 +1613,65 @@
         drawingData.dimensions[3].isError = false;
         drawingData.dimensions[3].text = "12000 (Verified)";
 
-        // Update KPI and alerts
-        document.getElementById('conflictAlert').innerHTML = `
-          <div class="flex items-center space-x-2 text-emerald-400">
-            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-            <span class="text-xs font-bold">Constraints Satisfied: Leftover Residual 0.00 mm</span>
-          </div>
-        `;
-        document.getElementById('conflictAlert').className = "bg-emerald-950/50 border border-emerald-800 rounded-xl p-3.5";
-        document.getElementById('badgeAuditCount').innerText = "0";
-        document.getElementById('badgeAuditCount').className = "w-4 h-4 rounded-full bg-emerald-500 text-[10px] text-white flex items-center justify-center font-bold";
+        // Update Along-Side Dimension Table & Banners
+        const banner = document.getElementById('sideConflictBanner');
+        const badge = document.getElementById('sideConflictBadge');
+        const auditBadge = document.getElementById('badgeAuditCount');
+
+        if (banner) {
+          banner.className = "bg-emerald-950/50 border border-emerald-800/80 rounded-xl p-3 space-y-1.5 text-xs";
+          banner.innerHTML = `
+            <div class="flex items-center space-x-2 text-emerald-400 font-bold">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+              <span>Constraints Satisfied: Leftover Residual 0.00 mm</span>
+            </div>
+            <p class="text-[11px] text-emerald-200">Grid line positions snapped deterministically via Weighted Least Squares minimization.</p>
+          `;
+        }
+        if (badge) {
+          badge.innerText = "All Verified";
+          badge.className = "text-[9px] px-2 py-0.5 rounded-full font-bold uppercase bg-emerald-950 text-emerald-300 border border-emerald-800";
+        }
+        if (auditBadge) {
+          auditBadge.innerText = "0";
+          auditBadge.className = "w-4 h-4 rounded-full bg-emerald-500 text-[10px] text-white flex items-center justify-center font-bold";
+        }
+
         document.getElementById('kpiVerifiedRatio').innerText = "100% Verified";
         document.getElementById('kpiComplianceBadge').className = "text-xs px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 font-mono";
         document.getElementById('kpiComplianceBadge').innerText = "0 Flagged";
 
-        // Update Table
+        // Update Side Chains Table Row
+        const sideChainsTbody = document.getElementById('sideChainsTbody');
+        if (sideChainsTbody) {
+          sideChainsTbody.innerHTML = `
+            <tr class="hover:bg-slate-800/40 cursor-pointer" onclick="focusChain(0, 12000, 'Grid 1-4')">
+              <td class="px-3 py-2.5 font-semibold text-white">Grid 1-4</td>
+              <td class="px-2 py-2.5 font-mono text-slate-300">4000+4000+4000</td>
+              <td class="px-2 py-2.5 font-mono text-white">12,000 mm</td>
+              <td class="px-2 py-2.5 font-mono font-bold text-emerald-400">0.00 mm</td>
+              <td class="px-2 py-2.5">
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-950 text-emerald-300 border border-emerald-800">
+                  Verified (Solved)
+                </span>
+              </td>
+              <td class="px-2 py-2.5 text-right text-emerald-400 text-[10px] font-bold">Solved</td>
+            </tr>
+            <tr class="hover:bg-slate-800/40 cursor-pointer" onclick="focusChain(0, 8000, 'Grid A-C')">
+              <td class="px-3 py-2.5 font-semibold text-white">Grid A-C</td>
+              <td class="px-2 py-2.5 font-mono text-slate-300">4000+4000</td>
+              <td class="px-2 py-2.5 font-mono text-white">8,000 mm</td>
+              <td class="px-2 py-2.5 font-mono font-bold text-emerald-400">0.00 mm</td>
+              <td class="px-2 py-2.5">
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-950 text-emerald-300 border border-emerald-800">
+                  Verified
+                </span>
+              </td>
+              <td class="px-2 py-2.5 text-right text-slate-500 text-[10px]">OK</td>
+            </tr>
+          `;
+        }
+
         const tblBody = document.getElementById('tblChainsBody');
         if (tblBody) {
           tblBody.innerHTML = `
@@ -1355,31 +1688,19 @@
               </td>
               <td class="px-5 py-3 text-emerald-400">Optimal vertex snapped</td>
             </tr>
-            <tr class="hover:bg-slate-800/40">
-              <td class="px-5 py-3 font-semibold text-white">Grid Line A-C Chain</td>
-              <td class="px-5 py-3 font-mono text-slate-300">4,000 + 4,000 mm</td>
-              <td class="px-5 py-3 font-mono text-slate-300">8,000 mm</td>
-              <td class="px-5 py-3 font-mono text-white">8,000 mm</td>
-              <td class="px-5 py-3 font-mono font-bold text-emerald-400">0.00 mm</td>
-              <td class="px-5 py-3">
-                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-950 text-emerald-300 border border-emerald-800">
-                  Verified
-                </span>
-              </td>
-              <td class="px-5 py-3 text-slate-500">None required</td>
-            </tr>
           `;
         }
 
         if (btnText) btnText.innerText = "Solved (0.00 mm residual)";
+        if (sideBtnText) sideBtnText.innerText = "Solved (0.00 mm)";
         draw();
 
       } catch (err) {
         console.error("Solve error:", err);
         if (btnText) btnText.innerText = "Solve Failed";
+        if (sideBtnText) sideBtnText.innerText = "Solve Failed";
       }
     }
-    document.getElementById('btnSolve')?.addEventListener('click', solveConstraints);
 
     // Open in CAD Action
     async function triggerOpenInCad() {
@@ -1400,7 +1721,6 @@
         const res = await resp.json();
 
         if (res.status === 'success') {
-          // Download DXF to browser
           if (res.download_url) {
             const dl = document.createElement('a');
             dl.href = res.download_url;
