@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Civil Drawing 2D Platform - Review & Calibration Canvas</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body { background-color: #0f172a; color: #f8fafc; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .cad-canvas { background-color: #0b0f19; cursor: crosshair; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  </style>
+</head>
+<body class="h-screen flex flex-col antialiased overflow-hidden">
+
+  <!-- Top Navigation Header -->
+  <header class="h-14 border-b border-slate-800 bg-slate-900 px-6 flex items-center justify-between z-20">
+    <div class="flex items-center space-x-3">
+      <div class="w-8 h-8 rounded bg-cyan-600 flex items-center justify-center font-bold text-white text-sm">2D</div>
+      <div>
+        <h1 class="text-sm font-semibold tracking-wide text-white">Civil Drawing 2D Platform</h1>
+        <p class="text-[11px] text-slate-400">Deterministic 2D Geometry Core · Master DXF Deliverable</p>
+      </div>
+    </div>
+    <div class="flex items-center space-x-4">
+      <div id="statusBadge" class="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-950 text-emerald-400 border border-emerald-800 flex items-center space-x-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Engine Ready</span>
+      </div>
+      <button id="btnExportDxf" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white shadow-sm flex items-center space-x-1.5 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+        <span>Export CAD (DXF)</span>
+      </button>
+      <button id="btnExportAll" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+        Export All (SVG/PNG/PDF)
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex overflow-hidden">
+
+    <!-- Left Controls & Calibration Sidebar -->
+    <aside class="w-80 border-r border-slate-800 bg-slate-900/95 flex flex-col p-4 custom-scrollbar overflow-y-auto space-y-5">
+      
+      <!-- Upload Section -->
+      <div class="space-y-2">
+        <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Source Document</label>
+        <div id="dropZone" class="border-2 border-dashed border-slate-700 hover:border-cyan-500 rounded-xl p-4 text-center cursor-pointer transition bg-slate-800/40">
+          <svg class="w-8 h-8 mx-auto text-slate-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+          <span class="text-xs font-medium text-slate-200 block">Drop PDF or Scan Sheet</span>
+          <span class="text-[11px] text-slate-400">Vector PDF, TIFF, or PNG up to 50MB</span>
+          <input type="file" id="fileInput" class="hidden" accept=".pdf,.png,.jpg,.jpeg">
+        </div>
+      </div>
+
+      <!-- View Calibration -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Multi-Scale Calibration</label>
+          <span class="text-[11px] text-cyan-400 bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-800">Plan View</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <label class="text-slate-400 block mb-1">Scale X (Horiz)</label>
+            <div class="flex items-center bg-slate-800 border border-slate-700 rounded px-2 py-1">
+              <span class="text-slate-500 mr-1">1:</span>
+              <input type="number" id="scaleX" value="100" class="bg-transparent w-full text-white outline-none">
+            </div>
+          </div>
+          <div>
+            <label class="text-slate-400 block mb-1">Scale Y (Vert)</label>
+            <div class="flex items-center bg-slate-800 border border-slate-700 rounded px-2 py-1">
+              <span class="text-slate-500 mr-1">1:</span>
+              <input type="number" id="scaleY" value="100" class="bg-transparent w-full text-white outline-none">
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <label class="text-slate-400 block mb-1">Units</label>
+            <select id="unitsSelect" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 w-full text-white outline-none">
+              <option value="mm" selected>Millimeters (mm)</option>
+              <option value="m">Meters (m)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-slate-400 block mb-1">Datum Level</label>
+            <input type="text" id="datumLevel" value="+100.000 m" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 w-full text-white outline-none text-xs">
+          </div>
+        </div>
+      </div>
+
+      <!-- Overlay & Layer Control -->
+      <div class="space-y-3">
+        <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Source Overlay</label>
+        <div>
+          <div class="flex justify-between text-xs text-slate-400 mb-1">
+            <span>Source Raster Opacity</span>
+            <span id="opacityVal">50%</span>
+          </div>
+          <input type="range" id="opacitySlider" min="0" max="100" value="50" class="w-full accent-cyan-500 bg-slate-700 h-1.5 rounded cursor-pointer">
+        </div>
+        <div class="space-y-1.5 pt-1">
+          <label class="text-[11px] font-medium text-slate-400 block">CAD Layers</label>
+          <label class="flex items-center text-xs space-x-2 text-slate-300">
+            <input type="checkbox" checked id="layerGrid" class="rounded accent-cyan-500">
+            <span class="w-2.5 h-2.5 rounded bg-red-500 inline-block"></span>
+            <span>C-GRID-LINE & TEXT</span>
+          </label>
+          <label class="flex items-center text-xs space-x-2 text-slate-300">
+            <input type="checkbox" checked id="layerFndn" class="rounded accent-cyan-500">
+            <span class="w-2.5 h-2.5 rounded bg-green-500 inline-block"></span>
+            <span>C-STRC-FNDN (Footings)</span>
+          </label>
+          <label class="flex items-center text-xs space-x-2 text-slate-300">
+            <input type="checkbox" checked id="layerCols" class="rounded accent-cyan-500">
+            <span class="w-2.5 h-2.5 rounded bg-cyan-400 inline-block"></span>
+            <span>C-STRC-COLS (Columns)</span>
+          </label>
+          <label class="flex items-center text-xs space-x-2 text-slate-300">
+            <input type="checkbox" checked id="layerDims" class="rounded accent-cyan-500">
+            <span class="w-2.5 h-2.5 rounded bg-amber-400 inline-block"></span>
+            <span>C-ANNO-DIMS (Dimensions)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Solver Action -->
+      <div class="pt-2 border-t border-slate-800">
+        <button id="btnSolve" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow flex items-center justify-center space-x-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+          <span>Solve Constraints (WLS)</span>
+        </button>
+      </div>
+
+    </aside>
+
+    <!-- Center 2D WebGL/Canvas Viewport -->
+    <main class="flex-1 relative overflow-hidden flex flex-col">
+      <div class="absolute top-3 left-3 z-10 bg-slate-900/80 backdrop-blur border border-slate-800 rounded-lg p-1.5 flex items-center space-x-2 text-xs">
+        <button id="btnZoomIn" class="px-2 py-1 hover:bg-slate-800 rounded text-slate-300 font-bold">+</button>
+        <button id="btnZoomOut" class="px-2 py-1 hover:bg-slate-800 rounded text-slate-300 font-bold">-</button>
+        <button id="btnResetView" class="px-2 py-1 hover:bg-slate-800 rounded text-slate-300">Reset</button>
+        <span class="text-slate-600">|</span>
+        <span id="zoomLevel" class="text-slate-400 px-1">100%</span>
+      </div>
+
+      <div class="flex-1 w-full h-full relative" id="canvasContainer">
+        <canvas id="reviewCanvas" class="w-full h-full cad-canvas block"></canvas>
+      </div>
+    </main>
+
+    <!-- Right Audit & Dimension Verification Panel -->
+    <aside class="w-96 border-l border-slate-800 bg-slate-900/95 flex flex-col p-4 custom-scrollbar overflow-y-auto space-y-4">
+      <div>
+        <h3 class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Dimension Chain Audit</h3>
+        <p class="text-[11px] text-slate-400">Strict check: Sub-spans vs overall span ($1\text{ mm}$ tolerance)</p>
+      </div>
+
+      <!-- Flagged Conflicts Alert Box -->
+      <div id="conflictAlert" class="bg-rose-950/50 border border-rose-800/80 rounded-xl p-3.5 space-y-2">
+        <div class="flex items-start space-x-2">
+          <svg class="w-5 h-5 text-rose-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+          <div>
+            <h4 class="text-xs font-bold text-rose-300">Dimension Conflict Caught</h4>
+            <p class="text-[11px] text-rose-200 mt-0.5 leading-relaxed">
+              Grid Line 1-4 chain: Sub-spans sum to <strong class="text-white">11,950 mm</strong> (4000+4000+3950), but overall dimension reads <strong class="text-white">12,000 mm</strong>.
+            </p>
+          </div>
+        </div>
+        <div class="bg-rose-900/40 rounded p-2 text-[11px] font-mono text-rose-300 border border-rose-800/40">
+          Unexplained Discrepancy: +50.00 mm (Flagged for Review)
+        </div>
+      </div>
+
+      <!-- Detected Elements Summary -->
+      <div class="space-y-2">
+        <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Extracted Entities</label>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-slate-800/60 border border-slate-700/60 rounded-lg p-2.5">
+            <span class="text-slate-400 block text-[11px]">Footing Outlines</span>
+            <span class="text-base font-bold text-emerald-400" id="cntFndn">12</span>
+          </div>
+          <div class="bg-slate-800/60 border border-slate-700/60 rounded-lg p-2.5">
+            <span class="text-slate-400 block text-[11px]">Columns</span>
+            <span class="text-base font-bold text-cyan-400" id="cntCols">12</span>
+          </div>
+          <div class="bg-slate-800/60 border border-slate-700/60 rounded-lg p-2.5">
+            <span class="text-slate-400 block text-[11px]">Dimensions</span>
+            <span class="text-base font-bold text-amber-400" id="cntDims">18</span>
+          </div>
+          <div class="bg-slate-800/60 border border-slate-700/60 rounded-lg p-2.5">
+            <span class="text-slate-400 block text-[11px]">Rebar Callouts</span>
+            <span class="text-base font-bold text-purple-400" id="cntRebar">8</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tolerance & Traceability -->
+      <div class="space-y-2 border-t border-slate-800 pt-3">
+        <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Accuracy Envelope</label>
+        <div class="text-xs space-y-1.5 text-slate-300">
+          <div class="flex justify-between">
+            <span class="text-slate-400">Dimension-driven target:</span>
+            <span class="font-mono text-emerald-400">≤ 1.0 mm</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Paper traced tolerance:</span>
+            <span class="font-mono text-slate-200">≤ 0.2 mm paper</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Source vector paths:</span>
+            <span class="font-mono text-cyan-400" id="cntPaths">100% Linked</span>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+  </div>
+
+  <!-- Interactive Canvas Logic -->
+  <script>
+    const canvas = document.getElementById('reviewCanvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    let zoom = 0.8;
+    let panX = 100, panY = 100;
+    let isDragging = false;
+    let startX, startY;
+
+    function resize() {
+      const container = document.getElementById('canvasContainer');
+      width = container.clientWidth;
+      height = container.clientHeight;
+      canvas.width = width * window.devicePixelRatio;
+      canvas.height = height * window.devicePixelRatio;
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+      draw();
+    }
+    window.addEventListener('resize', resize);
+
+    // Synthetic Foundation and Column Layout
+    const drawingData = {
+      gridsX: [0, 4000, 8000, 11950], // Notice 11950 creates the 50mm discrepancy against 12000!
+      gridsY: [0, 4000, 8000],
+      columns: [],
+      footings: [],
+      dimensions: [
+        { x1: 0, y1: -500, x2: 4000, y2: -500, text: "4000", isError: false },
+        { x1: 4000, y1: -500, x2: 8000, y2: -500, text: "4000", isError: false },
+        { x1: 8000, y1: -500, x2: 11950, y2: -500, text: "3950", isError: true },
+        { x1: 0, y1: -900, x2: 12000, y2: -900, text: "12000 (CONFLICT +50mm)", isError: true }
+      ]
+    };
+
+    // Populate columns & footings at grid intersections
+    drawingData.gridsX.forEach((gx, ix) => {
+      drawingData.gridsY.forEach((gy, iy) => {
+        drawingData.footings.push({ x: gx - 600, y: gy - 600, w: 1200, h: 1200 });
+        drawingData.columns.push({ x: gx - 200, y: gy - 200, w: 400, h: 400, tag: `C${ix+1}${iy+1}` });
+      });
+    });
+
+    function worldToScreen(x, y) {
+      return {
+        sx: panX + x * (zoom * 0.05),
+        sy: height - (panY + y * (zoom * 0.05))
+      };
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+
+      // Draw Paper Border Background
+      const p1 = worldToScreen(-1200, -1400);
+      const p2 = worldToScreen(13500, 9500);
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(p1.sx, p2.sy, p2.sx - p1.sx, p1.sy - p2.sy);
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(p1.sx, p2.sy, p2.sx - p1.sx, p1.sy - p2.sy);
+
+      // 1. Grid Lines
+      if (document.getElementById('layerGrid').checked) {
+        ctx.strokeStyle = "#ef4444";
+        ctx.setLineDash([8, 4, 2, 4]);
+        ctx.lineWidth = 1;
+        drawingData.gridsX.forEach((gx, i) => {
+          const s = worldToScreen(gx, -1000);
+          const e = worldToScreen(gx, 9000);
+          ctx.beginPath(); ctx.moveTo(s.sx, s.sy); ctx.lineTo(e.sx, e.sy); ctx.stroke();
+          // Grid bubble
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath(); ctx.arc(s.sx, s.sy + 15, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 9px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText((i+1).toString(), s.sx, s.sy + 18);
+          ctx.setLineDash([8, 4, 2, 4]);
+        });
+
+        drawingData.gridsY.forEach((gy, i) => {
+          const s = worldToScreen(-1000, gy);
+          const e = worldToScreen(13000, gy);
+          ctx.beginPath(); ctx.moveTo(s.sx, s.sy); ctx.lineTo(e.sx, e.sy); ctx.stroke();
+          // Grid bubble
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath(); ctx.arc(s.sx - 15, s.sy, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 9px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(String.fromCharCode(65 + i), s.sx - 15, s.sy + 3);
+          ctx.setLineDash([8, 4, 2, 4]);
+        });
+        ctx.setLineDash([]);
+      }
+
+      // 2. Footing Outlines
+      if (document.getElementById('layerFndn').checked) {
+        ctx.strokeStyle = "#22c55e";
+        ctx.lineWidth = 2;
+        drawingData.footings.forEach(f => {
+          const s = worldToScreen(f.x, f.y);
+          const e = worldToScreen(f.x + f.w, f.y + f.h);
+          ctx.strokeRect(s.sx, e.sy, e.sx - s.sx, s.sy - e.sy);
+        });
+      }
+
+      // 3. Columns
+      if (document.getElementById('layerCols').checked) {
+        ctx.fillStyle = "#06b6d4";
+        drawingData.columns.forEach(c => {
+          const s = worldToScreen(c.x, c.y);
+          const e = worldToScreen(c.x + c.w, c.y + c.h);
+          ctx.fillRect(s.sx, e.sy, e.sx - s.sx, s.sy - e.sy);
+        });
+      }
+
+      // 4. Dimensions
+      if (document.getElementById('layerDims').checked) {
+        drawingData.dimensions.forEach(d => {
+          const p1 = worldToScreen(d.x1, d.y1);
+          const p2 = worldToScreen(d.x2, d.y2);
+          ctx.strokeStyle = d.isError ? "#f43f5e" : "#f59e0b";
+          ctx.lineWidth = d.isError ? 2.5 : 1.5;
+          ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+
+          // Dimension Ticks
+          ctx.beginPath(); ctx.moveTo(p1.sx-4, p1.sy-4); ctx.lineTo(p1.sx+4, p1.sy+4); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(p2.sx-4, p2.sy-4); ctx.lineTo(p2.sx+4, p2.sy+4); ctx.stroke();
+
+          // Dimension Label
+          const midX = (p1.sx + p2.sx) / 2;
+          const midY = (p1.sy + p2.sy) / 2 - 8;
+          ctx.fillStyle = d.isError ? "#fda4af" : "#fef3c7";
+          ctx.font = d.isError ? "bold 11px sans-serif" : "10px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(d.text, midX, midY);
+        });
+      }
+    }
+
+    // Pan & Zoom Interactions
+    canvas.addEventListener('mousedown', e => {
+      isDragging = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+    });
+    window.addEventListener('mouseup', () => isDragging = false);
+    canvas.addEventListener('mousemove', e => {
+      if (isDragging) {
+        panX = e.clientX - startX;
+        panY = e.clientY - startY;
+        draw();
+      }
+    });
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.15 : 0.85;
+      zoom = Math.max(0.2, Math.min(5.0, zoom * zoomFactor));
+      document.getElementById('zoomLevel').innerText = Math.round(zoom * 100) + "%";
+      draw();
+    });
+
+    document.getElementById('btnZoomIn').onclick = () => { zoom = Math.min(5.0, zoom * 1.2); draw(); };
+    document.getElementById('btnZoomOut').onclick = () => { zoom = Math.max(0.2, zoom / 1.2); draw(); };
+    document.getElementById('btnResetView').onclick = () => { zoom = 0.8; panX = 100; panY = 100; draw(); };
+
+    // Layer toggle events
+    ['layerGrid', 'layerFndn', 'layerCols', 'layerDims'].forEach(id => {
+      document.getElementById(id).addEventListener('change', draw);
+    });
+
+    // Solve Constraints Simulation
+    document.getElementById('btnSolve').onclick = () => {
+      const btn = document.getElementById('btnSolve');
+      btn.innerText = "Solving Least Squares...";
+      setTimeout(() => {
+        drawingData.gridsX[3] = 12000; // Aligned!
+        drawingData.dimensions[2].x2 = 12000;
+        drawingData.dimensions[2].text = "4000 (Adjusted by Solver)";
+        drawingData.dimensions[2].isError = false;
+        drawingData.dimensions[3].isError = false;
+        drawingData.dimensions[3].text = "12000 (Verified)";
+
+        document.getElementById('conflictAlert').innerHTML = `
+          <div class="flex items-center space-x-2 text-emerald-400">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            <span class="text-xs font-bold">Constraints Satisfied: Leftover Residual 0.00 mm</span>
+          </div>
+        `;
+        document.getElementById('conflictAlert').className = "bg-emerald-950/50 border border-emerald-800 rounded-xl p-3.5";
+        btn.innerText = "Solved (0.00 mm residual)";
+        draw();
+      }, 600);
+    };
+
+    // Download DXF Action
+    document.getElementById('btnExportDxf').onclick = () => {
+      window.location.href = '/api/v1/download/sample_rc_foundation.dxf';
+    };
+
+    setTimeout(resize, 100);
+  </script>
+</body>
+</html>

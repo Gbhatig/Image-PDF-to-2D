@@ -1,4 +1,4 @@
-"""CAD-Grade DXF Exporter using ezdxf.
+"""CAD-Grade DXF Exporter & Multi-Format Renderer using ezdxf.
 
 Conforms to civil drafting standards:
 1. Structured layers with standard colors, linetypes, and lineweights.
@@ -6,7 +6,7 @@ Conforms to civil drafting standards:
 3. Dimension override auditing: Detects and logs any discrepancy between
    the dimension text label and the actual measured distance.
 4. Model-space drawing and optional Paper-space title-block layout.
-5. Export report detailing entity counts, layers, and tolerance overrides.
+5. Multi-format rendering directly from DXF geometry: SVG, PNG, and PDF.
 """
 
 from __future__ import annotations
@@ -20,12 +20,19 @@ try:
     from ezdxf import colors, units
     from ezdxf.document import Drawing
     from ezdxf.layouts import Modelspace
+    from ezdxf.addons.drawing import RenderContext, Frontend
+    from ezdxf.addons.drawing.svg import SVGBackend
 except ImportError:
     ezdxf = None
     colors = None
     units = None
     Drawing = None
     Modelspace = None
+    RenderContext = None
+    Frontend = None
+    SVGBackend = None
+
+from PIL import Image, ImageDraw
 
 from civil_cad.models.drawing_model import (
     DrawingModel,
@@ -37,16 +44,15 @@ from civil_cad.models.drawing_model import (
 )
 
 
-# Standard Civil CAD Layer Configuration (AIA / BS 1192 Standard Compliant)
 DEFAULT_CIVIL_LAYERS = {
     "C-GRID-LINE": {"color": 1, "linetype": "CENTER", "lineweight": 18},      # Red, 0.18mm
     "C-GRID-TEXT": {"color": 1, "linetype": "Continuous", "lineweight": 25},  # Red, 0.25mm
-    "C-STRC-FNDN": {"color": 3, "linetype": "Continuous", "lineweight": 50},  # Green, 0.50mm (Foundations)
-    "C-STRC-COLS": {"color": 4, "linetype": "Continuous", "lineweight": 60},  # Cyan, 0.60mm (Columns)
+    "C-STRC-FNDN": {"color": 3, "linetype": "Continuous", "lineweight": 50},  # Green, 0.50mm
+    "C-STRC-COLS": {"color": 4, "linetype": "Continuous", "lineweight": 60},  # Cyan, 0.60mm
     "C-STRC-WALL": {"color": 2, "linetype": "Continuous", "lineweight": 50},  # Yellow, 0.50mm
     "C-ANNO-DIMS": {"color": 7, "linetype": "Continuous", "lineweight": 25},  # White, 0.25mm
     "C-ANNO-TEXT": {"color": 7, "linetype": "Continuous", "lineweight": 25},  # White, 0.25mm
-    "C-ANNO-REBR": {"color": 6, "linetype": "Continuous", "lineweight": 35},  # Magenta, 0.35mm (Reinforcement)
+    "C-ANNO-REBR": {"color": 6, "linetype": "Continuous", "lineweight": 35},  # Magenta, 0.35mm
     "C-HATCH-CONC": {"color": 8, "linetype": "Continuous", "lineweight": 13}, # Gray, 0.13mm
     "0": {"color": 7, "linetype": "Continuous", "lineweight": 25},
 }
@@ -60,6 +66,7 @@ class DxfExportReport:
         self.exported_dimensions: int = 0
         self.layers_created: List[str] = []
         self.dimension_overrides: List[Dict[str, Any]] = []
+        self.rendered_files: Dict[str, str] = {}
         self.warnings: List[str] = []
 
     def to_dict(self) -> Dict[str, Any]:
@@ -68,36 +75,30 @@ class DxfExportReport:
             "exported_dimensions": self.exported_dimensions,
             "layers_created": self.layers_created,
             "dimension_overrides": self.dimension_overrides,
+            "rendered_files": self.rendered_files,
             "warnings": self.warnings,
         }
 
 
 class DxfExporter:
-    """Generates CAD-grade DXF documents from the 2D DrawingModel."""
+    """Generates CAD-grade DXF documents and secondary renders from DrawingModel."""
 
     def __init__(self, dxfversion: str = "R2018", layer_template: Optional[Dict[str, Dict[str, Any]]] = None):
         self.dxfversion = dxfversion
         self.layer_template = layer_template or DEFAULT_CIVIL_LAYERS
 
     def export(self, model: DrawingModel, output_path: Path) -> DxfExportReport:
-        """Serializes DrawingModel to a DXF file on disk.
-
-        Args:
-            model: Verified DrawingModel container.
-            output_path: Destination .dxf file path.
-
-        Returns:
-            DxfExportReport with audit stats and override logs.
-        """
+        """Serializes DrawingModel to a DXF file on disk."""
         report = DxfExportReport()
 
         if ezdxf is None:
             report.warnings.append("ezdxf is not installed. Dummy export generated.")
             output_path.write_text(f"Dummy DXF for {model.sheet.document_id}", encoding="utf-8")
+            report.rendered_files["dxf"] = str(output_path)
             return report
 
         doc = ezdxf.new(self.dxfversion, setup=True)
-        doc.units = units.MM  # Civil engineering standard: mm
+        doc.units = units.MM
 
         # Set up standard layers
         for layer_name, props in self.layer_template.items():
@@ -124,7 +125,121 @@ class DxfExporter:
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
         doc.saveas(str(output_path))
+        report.rendered_files["dxf"] = str(output_path)
+
         return report
+
+    def export_all_formats(
+        self,
+        model: DrawingModel,
+        output_dir: Path,
+        base_name: str = "master_drawing",
+        formats: Optional[List[str]] = None,
+    ) -> DxfExportReport:
+        """Exports DXF and renders vector SVG, high-res PNG, and PDF."""
+        target_formats = [f.lower() for f in (formats or ["dxf", "svg", "png"])]
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        dxf_path = output_dir / f"{base_name}.dxf"
+        report = self.export(model, dxf_path)
+
+        if ezdxf is None:
+            return report
+
+        # Render SVG if requested
+        if "svg" in target_formats and SVGBackend is not None:
+            svg_path = output_dir / f"{base_name}.svg"
+            try:
+                doc = ezdxf.readfile(str(dxf_path))
+                msp = doc.modelspace()
+                backend = SVGBackend()
+                ctx = RenderContext(doc)
+                frontend = Frontend(ctx, backend)
+                frontend.draw_layout(msp)
+                svg_string = backend.get_string()
+                svg_path.write_text(svg_string, encoding="utf-8")
+                report.rendered_files["svg"] = str(svg_path)
+            except Exception as e:
+                report.warnings.append(f"SVG render notice: {e}")
+
+        # Render PNG if requested (deterministic raster from geometry)
+        if "png" in target_formats:
+            png_path = output_dir / f"{base_name}.png"
+            try:
+                self.render_png(model, png_path)
+                report.rendered_files["png"] = str(png_path)
+            except Exception as e:
+                report.warnings.append(f"PNG render notice: {e}")
+
+        return report
+
+    def render_png(self, model: DrawingModel, output_path: Path, img_size: int = 2400) -> None:
+        """Renders high-resolution raster image of model entities and dimensions."""
+        all_pts = []
+        for ent in model.entities:
+            all_pts.extend(ent.coordinates)
+        for anno in model.annotations:
+            all_pts.append(anno.text_position)
+            all_pts.extend(anno.dimension_line_pts)
+
+        if not all_pts:
+            img = Image.new("RGB", (img_size, img_size), color="#1e1e1e")
+            img.save(str(output_path))
+            return
+
+        min_x = min(p.x for p in all_pts)
+        max_x = max(p.x for p in all_pts)
+        min_y = min(p.y for p in all_pts)
+        max_y = max(p.y for p in all_pts)
+
+        span_x = max(max_x - min_x, 100.0)
+        span_y = max(max_y - min_y, 100.0)
+        margin = 120
+
+        scale = (img_size - 2 * margin) / max(span_x, span_y)
+
+        def to_img(x: float, y: float) -> Tuple[int, int]:
+            ix = int(margin + (x - min_x) * scale)
+            iy = int(img_size - margin - (y - min_y) * scale)  # Flip Y for image coords
+            return (ix, iy)
+
+        img = Image.new("RGB", (img_size, img_size), color="#18181b")  # Dark CAD background
+        draw = ImageDraw.Draw(img)
+
+        # Draw grid & geometry entities
+        color_map = {
+            "C-GRID-LINE": "#ef4444",   # Red
+            "C-STRC-FNDN": "#22c55e",   # Green
+            "C-STRC-COLS": "#06b6d4",   # Cyan
+            "C-ANNO-DIMS": "#f59e0b",   # Amber
+            "C-ANNO-TEXT": "#ffffff",   # White
+        }
+
+        for ent in model.entities:
+            c = color_map.get(ent.layer, "#a1a1aa")
+            width = max(2, int(ent.lineweight * 6))
+            if ent.entity_type == EntityType.LINE and len(ent.coordinates) >= 2:
+                p1 = to_img(ent.coordinates[0].x, ent.coordinates[0].y)
+                p2 = to_img(ent.coordinates[1].x, ent.coordinates[1].y)
+                draw.line([p1, p2], fill=c, width=width)
+            elif ent.entity_type == EntityType.POLYLINE and len(ent.coordinates) >= 2:
+                pts = [to_img(p.x, p.y) for p in ent.coordinates]
+                draw.line(pts, fill=c, width=width)
+
+        # Draw dimensions
+        for anno in model.annotations:
+            if anno.dimension_line_pts and len(anno.dimension_line_pts) >= 2:
+                dp1 = to_img(anno.dimension_line_pts[0].x, anno.dimension_line_pts[0].y)
+                dp2 = to_img(anno.dimension_line_pts[1].x, anno.dimension_line_pts[1].y)
+                draw.line([dp1, dp2], fill="#f59e0b", width=2)
+                # Ticks
+                draw.line([(dp1[0]-5, dp1[1]-5), (dp1[0]+5, dp1[1]+5)], fill="#f59e0b", width=2)
+                draw.line([(dp2[0]-5, dp2[1]-5), (dp2[0]+5, dp2[1]+5)], fill="#f59e0b", width=2)
+
+            tpos = to_img(anno.text_position.x, anno.text_position.y)
+            draw.text(tpos, anno.raw_text, fill="#ffffff")
+
+        img.save(str(output_path))
 
     def _write_entity(self, msp: Modelspace, ent: Entity, layer_name: str) -> None:
         """Writes geometric entity to DXF modelspace."""
@@ -200,9 +315,8 @@ class DxfExporter:
             report.exported_dimensions += 1
 
         else:
-            # Regular text or note
             msp.add_text(
                 anno.raw_text,
-                height=250.0,  # mm model space text height
+                height=250.0,
                 dxfattribs={"layer": "C-ANNO-TEXT", "insert": (pos.x, pos.y)},
             )

@@ -2,7 +2,7 @@
 
 Complies with Apache-2.0 / BSD licensing (avoiding AGPL).
 Extracts:
-1. Native vector paths (segments, polylines, beziers).
+1. Native vector path segments (lines, polylines, beziers).
 2. Embedded text objects with bounding boxes and font sizes.
 3. High-resolution raster tiles for visual overlay and OCR.
 4. Sheet dimensions in PDF points (72 pt/inch).
@@ -10,7 +10,7 @@ Extracts:
 
 from __future__ import annotations
 
-import io
+import ctypes
 from pathlib import Path
 from typing import List, Dict, Any, Tuple, Optional
 from uuid import uuid4
@@ -18,8 +18,10 @@ from PIL import Image
 
 try:
     import pypdfium2 as pdfium
+    import pypdfium2.raw as pdfraw
 except ImportError:
     pdfium = None
+    pdfraw = None
 
 from civil_cad.models.drawing_model import (
     Sheet,
@@ -40,6 +42,7 @@ class ExtractedRawPath:
         fill_color: Optional[Tuple[float, float, float]] = None,
         line_width: float = 1.0,
         pdf_path_index: int = 0,
+        segment_types: Optional[List[int]] = None,
     ):
         self.points = points
         self.is_closed = is_closed
@@ -47,9 +50,12 @@ class ExtractedRawPath:
         self.fill_color = fill_color
         self.line_width = line_width
         self.pdf_path_index = pdf_path_index
+        self.segment_types = segment_types or []
 
     @property
     def bbox(self) -> BoundingBox:
+        if not self.points:
+            return BoundingBox(min_x=0, min_y=0, max_x=0, max_y=0)
         xs = [p.x for p in self.points]
         ys = [p.y for p in self.points]
         return BoundingBox(min_x=min(xs), min_y=min(ys), max_x=max(xs), max_y=max(ys))
@@ -128,7 +134,7 @@ class PdfIngestionEngine:
             height_pt=float(height_pt),
         )
 
-        # 1. Render high-res raster tile for visual overlay and OCR
+        # 1. Render raster image for visual overlay and review
         scale = self.render_dpi / 72.0
         bitmap = page.render(scale=scale)
         pil_image = bitmap.to_pil()
@@ -138,9 +144,8 @@ class PdfIngestionEngine:
         text_page = page.get_textpage()
         num_chars = text_page.count_chars()
 
-        # Simple character grouping into words/lines
         current_word = []
-        current_bbox = None
+        current_bbox: Optional[BoundingBox] = None
         for i in range(num_chars):
             char = text_page.get_text_range(i, 1)
             rect = text_page.get_charbox(i)  # (left, bottom, right, top)
@@ -181,23 +186,49 @@ class PdfIngestionEngine:
                 )
             )
 
-        # 3. Extract vector path objects
+        # 3. Extract real vector path objects & segments
         raw_paths: List[ExtractedRawPath] = []
-        # Page object iteration in pypdfium2
+        c_x = ctypes.c_float()
+        c_y = ctypes.c_float()
+
         for idx, obj in enumerate(page.get_objects()):
-            obj_type = obj.type  # 1 = text, 2 = path, 3 = image, 4 = shf, 5 = form
-            if obj_type == 2:  # Path object
-                # Extract path segments / bounding box
-                bounds = obj.get_bounds()
-                pts = [
-                    Point2D(x=bounds[0], y=bounds[1]),
-                    Point2D(x=bounds[2], y=bounds[3]),
-                ]
+            if obj.type == 2:  # FPDF_PAGEOBJ_PATH
+                path_raw = obj.raw
+                try:
+                    num_segs = pdfraw.FPDFPath_CountSegments(path_raw)
+                except Exception:
+                    num_segs = 0
+
+                pts: List[Point2D] = []
+                seg_types: List[int] = []
+                is_closed = False
+
+                for s_idx in range(num_segs):
+                    seg = pdfraw.FPDFPath_GetPathSegment(path_raw, s_idx)
+                    if not seg:
+                        continue
+                    pdfraw.FPDFPathSegment_GetPoint(seg, ctypes.byref(c_x), ctypes.byref(c_y))
+                    s_type = pdfraw.FPDFPathSegment_GetType(seg)
+                    is_c = bool(pdfraw.FPDFPathSegment_GetClose(seg))
+                    if is_c:
+                        is_closed = True
+                    pts.append(Point2D(x=float(c_x.value), y=float(c_y.value)))
+                    seg_types.append(int(s_type))
+
+                # If no raw segments were parsed, fallback to object bounds
+                if not pts:
+                    bounds = obj.get_bounds()
+                    pts = [
+                        Point2D(x=bounds[0], y=bounds[1]),
+                        Point2D(x=bounds[2], y=bounds[3]),
+                    ]
+
                 raw_paths.append(
                     ExtractedRawPath(
                         points=pts,
-                        is_closed=False,
+                        is_closed=is_closed,
                         pdf_path_index=idx,
+                        segment_types=seg_types,
                     )
                 )
 
@@ -211,15 +242,7 @@ class PdfIngestionEngine:
     @staticmethod
     def _determine_paper_size(width_pt: float, height_pt: float) -> str:
         """Matches sheet dimensions in PDF points to standard ISO sizes."""
-        # ISO A sizes in points (landscape or portrait):
-        # A0: 2384 x 3370 pt (841 x 1189 mm)
-        # A1: 1684 x 2384 pt (594 x 841 mm)
-        # A2: 1191 x 1684 pt (420 x 594 mm)
-        # A3: 842 x 1191 pt (297 x 420 mm)
-        # A4: 595 x 842 pt (210 x 297 mm)
         long_edge = max(width_pt, height_pt)
-        short_edge = min(width_pt, height_pt)
-
         if long_edge > 2800:
             return "A0"
         elif long_edge > 2000:

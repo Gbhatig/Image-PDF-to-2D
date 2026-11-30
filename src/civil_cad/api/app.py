@@ -72,13 +72,49 @@ class CheckReportResponse(BaseModel):
     ready_for_export: bool
 
 
-@app.get("/")
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, JSONResponse
+
+STATIC_DIR = Path(__file__).parent / "static"
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+@app.get("/", response_class=FileResponse)
 def root():
+    """Serves the fast 2D Review Canvas with Source Overlay."""
+    index_file = STATIC_DIR / "index.html"
+    if index_file.exists():
+        return FileResponse(index_file)
+    return JSONResponse({
+        "service": "Civil Drawing 2D Platform",
+        "verdict_conformance": "Deterministic 2D Geometry Core (No 3D/IFC)",
+        "status": "operational",
+    })
+
+
+@app.get("/api/v1/health")
+def health_check():
     return {
         "service": "Civil Drawing 2D Platform",
         "verdict_conformance": "Deterministic 2D Geometry Core (No 3D/IFC)",
         "status": "operational",
     }
+
+
+@app.get("/api/v1/download/sample_rc_foundation.dxf")
+def download_sample_dxf():
+    """Generates and serves sample DXF."""
+    from civil_cad.tools.generate_sample import create_sample_drawing_model
+    from civil_cad.pipeline.dxf_exporter import DxfExporter
+    import tempfile
+
+    model = create_sample_drawing_model()
+    tmp_dxf = Path(tempfile.gettempdir()) / "sample_rc_foundation.dxf"
+    exporter = DxfExporter()
+    exporter.export(model, tmp_dxf)
+    return FileResponse(tmp_dxf, media_type="application/dxf", filename="sample_rc_foundation.dxf")
 
 
 @app.post("/api/v1/sheets", response_model=Sheet, status_code=status.HTTP_201_CREATED)

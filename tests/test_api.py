@@ -10,9 +10,15 @@ client = TestClient(app)
 def test_api_root():
     response = client.get("/")
     assert response.status_code == 200
+    assert "Civil Drawing 2D Platform" in response.text
+
+
+def test_api_health():
+    response = client.get("/api/v1/health")
+    assert response.status_code == 200
     data = response.json()
     assert data["service"] == "Civil Drawing 2D Platform"
-    assert "status" in data
+    assert data["status"] == "operational"
 
 
 def test_sheet_registration_and_calibration():
