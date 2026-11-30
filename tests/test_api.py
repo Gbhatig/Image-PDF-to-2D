@@ -1,4 +1,4 @@
-"""API integration tests for Civil Drawing 2D Platform."""
+"""API integration tests for TGS Design."""
 
 from fastapi.testclient import TestClient
 from uuid import uuid4
@@ -10,14 +10,14 @@ client = TestClient(app)
 def test_api_root():
     response = client.get("/")
     assert response.status_code == 200
-    assert "Civil Drawing 2D Platform" in response.text
+    assert "TGS Design" in response.text
 
 
 def test_api_health():
     response = client.get("/api/v1/health")
     assert response.status_code == 200
     data = response.json()
-    assert data["service"] == "Civil Drawing 2D Platform"
+    assert data["service"] == "TGS Design"
     assert data["status"] == "operational"
 
 

@@ -7,7 +7,7 @@ name = "civil-cad"
 version = "0.1.0"
 description = "Deterministic 2D CAD extraction and DXF generation platform for civil engineering drawings"
 readme = "README.md"
-authors = [{ name = "Civil Drawing 2D Platform Contributors" }]
+authors = [{ name = "TGS Design Contributors" }]
 license = { text = "Apache-2.0" }
 requires-python = ">=3.9"
 dependencies = [

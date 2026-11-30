@@ -1,4 +1,4 @@
-"""Civil Drawing 2D Platform - REST API.
+"""TGS Design - REST API.
 
 Provides endpoints for:
 - Sheet ingestion & sandbox parsing via upload
@@ -47,7 +47,7 @@ from civil_cad.pipeline.dxf_exporter import DxfExporter
 
 
 app = FastAPI(
-    title="Civil Drawing 2D Platform API",
+    title="TGS Design API",
     version="1.0.0",
     description="Deterministic 2D CAD extraction and generation pipeline for civil engineering drawings.",
 )
@@ -104,7 +104,7 @@ def root():
     if index_file.exists():
         return FileResponse(index_file)
     return JSONResponse({
-        "service": "Civil Drawing 2D Platform",
+        "service": "TGS Design",
         "verdict_conformance": "Deterministic 2D Geometry Core (No 3D/IFC)",
         "status": "operational",
     })
@@ -113,7 +113,7 @@ def root():
 @app.get("/api/v1/health")
 def health_check():
     return {
-        "service": "Civil Drawing 2D Platform",
+        "service": "TGS Design",
         "verdict_conformance": "Deterministic 2D Geometry Core (No 3D/IFC)",
         "status": "operational",
     }

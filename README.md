@@ -1,4 +1,4 @@
-# Civil Drawing 2D Platform (`civil-cad`)
+# TGS Design (`civil-cad`)
 
 A deterministic 2D CAD extraction, calibration, and DXF generation platform designed for civil engineering drawings.
 

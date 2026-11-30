@@ -1,4 +1,4 @@
-"""Dual-Stack Web Server for Civil Drawing 2D Platform.
+"""Dual-Stack Web Server for TGS Design.
 
 Resolves Windows IPv4/IPv6 localhost binding issues by enabling IPV6_V6ONLY = 0.
 Ensures http://localhost:8000, http://127.0.0.1:8000, and http://[::1]:8000
@@ -22,7 +22,7 @@ def run_server(host: str = "", port: int = 8000):
         sock.bind((host, port))
         sock.listen(128)
         print("=" * 70)
-        print(" CIVIL DRAWING 2D PLATFORM : REVIEW SERVER (DUAL STACK)")
+        print(" TGS DESIGN : REVIEW SERVER (DUAL STACK)")
         print("=" * 70)
         print(f"  • Localhost URL : http://localhost:{port}")
         print(f"  • IPv4 URL      : http://127.0.0.1:{port}")

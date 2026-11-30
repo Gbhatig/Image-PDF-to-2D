@@ -1,4 +1,4 @@
-"""Command-Line Interface (CLI) for Civil Drawing 2D Platform.
+"""Command-Line Interface (CLI) for TGS Design.
 
 Usage:
   civil-cad convert <input.pdf> [-o <output_dir>] [--scale <scale>] [--formats dxf,svg,png]
@@ -33,7 +33,7 @@ def cmd_convert(args: argparse.Namespace) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     print("=" * 70)
-    print(" CIVIL DRAWING 2D PLATFORM : CONVERSION PIPELINE")
+    print(" TGS DESIGN : CONVERSION PIPELINE")
     print(" Deterministic 2D Geometry Core · Master DXF Deliverable")
     print("=" * 70)
     print(f"[*] Input File     : {pdf_path}")
@@ -127,7 +127,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="civil-cad",
-        description="Civil Drawing 2D Platform: Deterministic PDF-to-CAD Extraction Engine",
+        description="TGS Design: Deterministic PDF-to-CAD Extraction Engine",
     )
     subparsers = parser.add_subparsers(dest="subcommand", help="Available subcommands")
 
